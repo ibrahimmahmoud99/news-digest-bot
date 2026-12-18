@@ -40,6 +40,22 @@ SOURCE_ALIASES = {
     "ap news": "AP News",
     "the associated press": "AP News",
     "reuters": "Reuters",
+    "afp.com": "AFP",
+    "afp": "AFP",
+    "financial times": "Financial Times",
+    "the guardian": "The Guardian",
+    "al-monitor": "Al-Monitor",
+    "al monitor": "Al-Monitor",
+    "middle east eye": "Middle East Eye",
+    "al jazeera": "Al Jazeera",
+    "asharq al-awsat": "Asharq Al-Awsat",
+    "the national": "The National",
+    "mada masr": "Mada Masr",
+    "ahram online": "Ahram Online",
+    "haaretz": "Haaretz",
+    "the times of israel": "Times of Israel",
+    "times of israel": "Times of Israel",
+    "l'orient today": "L'Orient Today",
 }
 
 logging.basicConfig(
@@ -258,7 +274,20 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> list[Article]:
     articles = list(by_key.values())
     # Prioritize regional-hinted articles first, then newest.
     articles.sort(key=lambda a: (a.regional_hint, a.published), reverse=True)
-    max_candidates = int(config.get("max_candidates_for_ai", 80))
+
+    # Cap articles per source so high-volume feeds don't crowd out smaller outlets.
+    max_per_source = int(config.get("max_per_source", 8))
+    if max_per_source > 0:
+        counts: dict[str, int] = {}
+        balanced: list[Article] = []
+        for art in articles:
+            c = counts.get(art.source, 0)
+            if c < max_per_source:
+                balanced.append(art)
+                counts[art.source] = c + 1
+        articles = balanced
+
+    max_candidates = int(config.get("max_candidates_for_ai", 120))
     return articles[:max_candidates]
 
 
@@ -278,13 +307,14 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
         f"1. Select up to {max_regional} most important REGIONAL stories and up to {max_global} most important GLOBAL stories.\n"
         "   Prioritize regional stories with high political, diplomatic, security, or economic impact.\n"
         "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
-        "3. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "4. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
-        "5. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
+        "3. Source diversity: avoid picking more than 2 stories from the same outlet unless necessary, and highlight significant Egypt & Levant developments alongside wider regional news.\n"
+        "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
+        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
+        "6. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "6. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
-        "7. Only reference numeric IDs that exist in the input list."
+        "7. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
+        "8. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
