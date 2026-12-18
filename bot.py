@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import sys
+import time
 from calendar import timegm
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -298,6 +299,22 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> list[Article]:
     return articles[:max_candidates]
 
 
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None)
+    if status in {429, 500, 502, 503, 504}:
+        return True
+    text = f"{type(exc).__name__}: {exc}".lower()
+    markers = (
+        "503", "429", "500", "502", "504",
+        "service_unavailable", "service unavailable",
+        "high demand", "overloaded", "unavailable",
+        "resource_exhausted", "rate limit", "ratelimit",
+        "timeout", "timed out", "internalservererror",
+        "connection", "temporarily",
+    )
+    return any(m in text for m in markers)
+
+
 def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
     if not os.environ.get("GEMINI_API_KEY"):
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
@@ -305,7 +322,12 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
     max_regional = int(config.get("max_regional", 6))
     max_global = int(config.get("max_global", 4))
     regional_focus = config.get("regional_focus", "Middle East and the Arab world")
-    model = config.get("model", "gemini-4-hydrogen")
+
+    raw_models = [
+        config.get("model", "gemini-4-hydrogen"),
+        *config.get("fallback_models", ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]),
+    ]
+    models_to_try = list(dict.fromkeys(m for m in raw_models if m))
 
     system_instruction = (
         "You are a senior news editor creating a concise bilingual briefing.\n"
@@ -338,23 +360,42 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
         + "\n\n".join(lines)
     )
 
-    client = genai.Client()
-    interaction = client.interactions.create(
-        model=model,
-        system_instruction=system_instruction,
-        input=prompt,
-        store=False,
-        response_format={
-            "type": "text",
-            "mime_type": "application/json",
-            "schema": NewsDigest.model_json_schema(),
-        },
-    )
+    client = genai.Client(http_options={"timeout": 90_000})
+    last_exc: Exception | None = None
 
-    if not interaction.output_text:
-        raise RuntimeError("Gemini returned an empty response.")
+    for idx, model in enumerate(models_to_try):
+        log.info("Calling Gemini model: %s (%d/%d)", model, idx + 1, len(models_to_try))
+        try:
+            interaction = client.interactions.create(
+                model=model,
+                system_instruction=system_instruction,
+                input=prompt,
+                store=False,
+                response_format={
+                    "type": "text",
+                    "mime_type": "application/json",
+                    "schema": NewsDigest.model_json_schema(),
+                },
+            )
+            if not interaction.output_text:
+                raise RuntimeError(f"Gemini model {model} returned an empty response.")
+            return NewsDigest.model_validate_json(interaction.output_text)
+        except Exception as exc:
+            last_exc = exc
+            has_next = idx + 1 < len(models_to_try)
+            if has_next and _is_transient_gemini_error(exc):
+                log.warning(
+                    "Model %s failed with transient error (%s). Falling back to %s in 3s...",
+                    model,
+                    type(exc).__name__,
+                    models_to_try[idx + 1],
+                )
+                time.sleep(3)
+                continue
+            raise
 
-    return NewsDigest.model_validate_json(interaction.output_text)
+    assert last_exc is not None
+    raise last_exc
 
 
 def format_digest_messages(
