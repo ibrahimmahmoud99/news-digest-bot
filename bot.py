@@ -1,0 +1,487 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import logging
+import os
+import re
+import sys
+from calendar import timegm
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlparse
+
+import feedparser
+import requests
+from google import genai
+from pydantic import BaseModel, Field
+
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR / "sources.json"
+STATE_PATH = BASE_DIR / "state" / "seen.json"
+ENV_PATH = BASE_DIR / ".env"
+
+TELEGRAM_MAX_LEN = 3900
+HTTP_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; NewsDigestBot/1.0; +https://github.com/)"
+}
+
+SOURCE_ALIASES = {
+    "the wall street journal": "WSJ",
+    "wall street journal": "WSJ",
+    "wsj": "WSJ",
+    "the washington post": "Washington Post",
+    "washington post": "Washington Post",
+    "associated press": "AP News",
+    "ap news": "AP News",
+    "the associated press": "AP News",
+    "reuters": "Reuters",
+}
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+log = logging.getLogger("news-digest-bot")
+
+
+@dataclass
+class Article:
+    key: str
+    title: str
+    source: str
+    link: str
+    snippet: str
+    published: datetime
+    is_direct_link: bool
+    regional_hint: bool = False
+
+
+class DigestItem(BaseModel):
+    id: int = Field(description="Numeric ID of the selected article from the input list.")
+    category: Literal["regional", "global"] = Field(
+        description="'regional' for Middle East & Arab world news; 'global' for major world news."
+    )
+    summary_ar: str = Field(
+        description=(
+            "Concise, objective summary in clear Modern Standard Arabic (2-3 sentences max) "
+            "based strictly on the provided title and snippet. Do not invent facts."
+        )
+    )
+
+
+class NewsDigest(BaseModel):
+    headline_ar: str = Field(
+        description="A single concise Arabic sentence capturing the main theme of this briefing."
+    )
+    items: list[DigestItem] = Field(
+        description="Selected top stories, regional first, then global."
+    )
+
+
+def load_dotenv_if_present() -> None:
+    if not ENV_PATH.exists():
+        return
+    for raw_line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def load_config() -> dict:
+    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+
+def load_seen(retention_days: int) -> dict[str, str]:
+    if not STATE_PATH.exists():
+        return {}
+    try:
+        data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        log.warning("state/seen.json was invalid JSON; starting fresh.")
+        return {}
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    pruned: dict[str, str] = {}
+    for key, ts in data.items():
+        try:
+            dt = datetime.fromisoformat(ts)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt >= cutoff:
+                pruned[key] = dt.isoformat()
+        except ValueError:
+            continue
+    return pruned
+
+
+def save_seen(seen: dict[str, str]) -> None:
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STATE_PATH.write_text(
+        json.dumps(seen, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def clean_html(text: str) -> str:
+    if not text:
+        return ""
+    stripped = re.sub(r"<[^>]+>", " ", text)
+    unescaped = html.unescape(stripped)
+    return re.sub(r"\s+", " ", unescaped).strip()
+
+
+def normalize_title(title: str) -> str:
+    lowered = title.lower().strip()
+    lowered = re.sub(r"[^a-z0-9\u0600-\u06ff]+", " ", lowered)
+    return re.sub(r"\s+", " ", lowered).strip()
+
+
+def title_key(title: str) -> str:
+    return hashlib.sha256(normalize_title(title).encode("utf-8")).hexdigest()[:16]
+
+
+def normalize_source_name(name: str) -> str:
+    cleaned = name.strip()
+    return SOURCE_ALIASES.get(cleaned.lower(), cleaned)
+
+
+def parse_google_news_title(raw_title: str, entry: dict) -> tuple[str, str | None]:
+    inferred_source = None
+    src_obj = entry.get("source")
+    if isinstance(src_obj, dict) and src_obj.get("title"):
+        inferred_source = normalize_source_name(str(src_obj["title"]))
+
+    title = raw_title.strip()
+    if " - " in title:
+        head, tail = title.rsplit(" - ", 1)
+        tail_norm = normalize_source_name(tail)
+        if inferred_source and (
+            tail_norm.lower() == inferred_source.lower() or tail.strip().lower() == str(src_obj.get("title", "")).lower()
+        ):
+            title = head.strip()
+        elif not inferred_source and len(tail) <= 40:
+            inferred_source = tail_norm
+            title = head.strip()
+    return title, inferred_source
+
+
+def extract_published(entry: dict) -> datetime:
+    for field in ("published_parsed", "updated_parsed"):
+        val = entry.get(field)
+        if val:
+            return datetime.fromtimestamp(timegm(val), tz=timezone.utc)
+    return datetime.now(timezone.utc)
+
+
+def fetch_articles(config: dict, seen: dict[str, str]) -> list[Article]:
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
+    keywords = [kw.lower() for kw in config.get("regional_keywords", [])]
+
+    by_key: dict[str, Article] = {}
+
+    for src in config.get("sources", []):
+        configured_name = src["name"]
+        infer_source = bool(src.get("infer_source_from_title", False))
+
+        for feed_url in src.get("feeds", []):
+            is_gnews = "news.google.com" in urlparse(feed_url).netloc
+            try:
+                resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
+                resp.raise_for_status()
+            except requests.RequestException as exc:
+                log.warning("Failed to fetch feed (%s): %s", configured_name, exc)
+                continue
+
+            parsed = feedparser.parse(resp.content)
+            log.info("Fetched %d entries from %s (%s)", len(parsed.entries), configured_name, "Google News" if is_gnews else "RSS")
+
+            for entry in parsed.entries:
+                raw_title = clean_html(entry.get("title", ""))
+                link = (entry.get("link") or "").strip()
+                if not raw_title or not link:
+                    continue
+
+                if is_gnews:
+                    title, inferred = parse_google_news_title(raw_title, entry)
+                    source_name = inferred if (infer_source and inferred) else configured_name
+                else:
+                    title = raw_title
+                    source_name = configured_name
+
+                published = extract_published(entry)
+                if published < cutoff:
+                    continue
+
+                key = title_key(title)
+                if key in seen:
+                    continue
+
+                snippet = clean_html(entry.get("summary") or entry.get("description") or "")
+                # Google News descriptions typically just repeat the title and outlet name.
+                if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
+                    snippet = ""
+                if len(snippet) > 500:
+                    snippet = snippet[:497].rstrip() + "..."
+
+                haystack = f"{title} {snippet}".lower()
+                regional_hint = any(kw in haystack for kw in keywords)
+
+                candidate = Article(
+                    key=key,
+                    title=title,
+                    source=source_name,
+                    link=link,
+                    snippet=snippet,
+                    published=published,
+                    is_direct_link=not is_gnews,
+                    regional_hint=regional_hint,
+                )
+
+                existing = by_key.get(key)
+                if existing is None:
+                    by_key[key] = candidate
+                else:
+                    # Prefer direct official RSS link or richer snippet.
+                    cand_score = (candidate.is_direct_link, len(candidate.snippet))
+                    exist_score = (existing.is_direct_link, len(existing.snippet))
+                    if cand_score > exist_score:
+                        by_key[key] = candidate
+
+    articles = list(by_key.values())
+    # Prioritize regional-hinted articles first, then newest.
+    articles.sort(key=lambda a: (a.regional_hint, a.published), reverse=True)
+    max_candidates = int(config.get("max_candidates_for_ai", 80))
+    return articles[:max_candidates]
+
+
+def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
+
+    max_regional = int(config.get("max_regional", 6))
+    max_global = int(config.get("max_global", 4))
+    regional_focus = config.get("regional_focus", "Middle East and the Arab world")
+    model = config.get("model", "gemini-4-hydrogen")
+
+    system_instruction = (
+        "You are a senior news editor creating a concise bilingual briefing.\n"
+        f"Regional focus: {regional_focus}.\n"
+        "Rules:\n"
+        f"1. Select up to {max_regional} most important REGIONAL stories and up to {max_global} most important GLOBAL stories.\n"
+        "   Prioritize regional stories with high political, diplomatic, security, or economic impact.\n"
+        "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
+        "3. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
+        "4. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
+        "5. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
+        "Never invent facts, quotes, numbers, or context not present in the input. "
+        "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
+        "6. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
+        "7. Only reference numeric IDs that exist in the input list."
+    )
+
+    lines: list[str] = []
+    for idx, art in enumerate(articles, start=1):
+        ts = art.published.strftime("%Y-%m-%d %H:%M UTC")
+        block = f"[{idx}] ({art.source} | {ts}) {art.title}"
+        if art.snippet:
+            block += f"\n    Snippet: {art.snippet}"
+        lines.append(block)
+
+    prompt = (
+        "Here are the newly published candidate articles from the last cycle. "
+        "Select and summarize the most important ones according to your instructions:\n\n"
+        + "\n\n".join(lines)
+    )
+
+    client = genai.Client()
+    interaction = client.interactions.create(
+        model=model,
+        system_instruction=system_instruction,
+        input=prompt,
+        store=False,
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": NewsDigest.model_json_schema(),
+        },
+    )
+
+    if not interaction.output_text:
+        raise RuntimeError("Gemini returned an empty response.")
+
+    return NewsDigest.model_validate_json(interaction.output_text)
+
+
+def format_digest_messages(
+    digest: NewsDigest,
+    articles: list[Article],
+    tz_offset_hours: int,
+) -> tuple[list[str], list[Article]]:
+    tz = timezone(timedelta(hours=tz_offset_hours))
+    now_local = datetime.now(tz)
+    if now_local.hour < 5:
+        period = "نشرة منتصف الليل"
+    elif now_local.hour < 12:
+        period = "نشرة الصباح"
+    elif now_local.hour < 17:
+        period = "نشرة الظهيرة"
+    else:
+        period = "نشرة المساء"
+    date_str = now_local.strftime("%Y-%m-%d | %I:%M %p")
+
+    header = (
+        f"📰 <b>{period} — أهم التقارير</b>\n"
+        f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})\n\n"
+        f"<i>{html.escape(digest.headline_ar.strip())}</i>"
+    )
+
+    regional_blocks: list[str] = []
+    global_blocks: list[str] = []
+    used_ids: set[int] = set()
+    selected_articles: list[Article] = []
+
+    reg_num = 1
+    glob_num = 1
+
+    for item in digest.items:
+        if item.id in used_ids or not (1 <= item.id <= len(articles)):
+            continue
+        used_ids.add(item.id)
+        art = articles[item.id - 1]
+        selected_articles.append(art)
+
+        if item.category == "regional":
+            num = reg_num
+            reg_num += 1
+        else:
+            num = glob_num
+            glob_num += 1
+
+        safe_title = html.escape(art.title)
+        safe_source = html.escape(art.source)
+        safe_summary = html.escape(item.summary_ar.strip())
+        safe_link = html.escape(art.link, quote=True)
+
+        block = (
+            f"<b>{num}. {safe_title}</b>\n"
+            f"🏷 <i>{safe_source}</i>\n"
+            f"{safe_summary}\n"
+            f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>"
+        )
+        if item.category == "regional":
+            regional_blocks.append(block)
+        else:
+            global_blocks.append(block)
+
+    sections: list[str] = [header]
+    if regional_blocks:
+        sections.append("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>")
+        sections.extend(regional_blocks)
+    if global_blocks:
+        sections.append("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>")
+        sections.extend(global_blocks)
+
+    messages: list[str] = []
+    current = ""
+    for part in sections:
+        candidate = f"{current}\n\n{part}" if current else part
+        if len(candidate) <= TELEGRAM_MAX_LEN:
+            current = candidate
+        else:
+            if current:
+                messages.append(current)
+            # If a single block somehow exceeds the limit, truncate safely.
+            current = part[:TELEGRAM_MAX_LEN]
+    if current:
+        messages.append(current)
+
+    return messages, selected_articles
+
+
+def send_telegram_messages(messages: list[str]) -> None:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set.")
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    for idx, text in enumerate(messages, start=1):
+        resp = requests.post(
+            url,
+            json={
+                "chat_id": chat_id,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": True,
+            },
+            timeout=20,
+        )
+        if not resp.ok:
+            raise RuntimeError(f"Telegram API error on part {idx}: {resp.status_code} {resp.text}")
+        log.info("Sent Telegram message %d/%d (%d chars)", idx, len(messages), len(text))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch, summarize, and send a bilingual news digest to Telegram.")
+    parser.add_argument("--dry-run", action="store_true", help="Run Gemini summarization and print output without sending to Telegram or saving state.")
+    parser.add_argument("--fetch-only", action="store_true", help="Only fetch and list candidate articles (no Gemini or Telegram calls).")
+    args = parser.parse_args()
+
+    load_dotenv_if_present()
+    config = load_config()
+    seen = load_seen(int(config.get("seen_retention_days", 7)))
+
+    articles = fetch_articles(config, seen)
+    log.info("Collected %d unique unseen candidate articles.", len(articles))
+
+    if args.fetch_only:
+        for idx, art in enumerate(articles, start=1):
+            tag = "REG" if art.regional_hint else "GLB"
+            print(f"[{idx:02d}] [{tag}] ({art.source}) {art.title}")
+            if art.snippet:
+                print(f"     {art.snippet[:140]}...")
+        return 0
+
+    if not articles:
+        log.info("No new articles found; nothing to send.")
+        if not args.dry_run:
+            save_seen(seen)
+        return 0
+
+    digest = summarize_with_gemini(articles, config)
+    messages, selected = format_digest_messages(
+        digest,
+        articles,
+        int(config.get("timezone_offset_hours", 3)),
+    )
+
+    if not selected:
+        log.info("Gemini selected 0 articles; nothing to send.")
+        return 0
+
+    if args.dry_run:
+        for idx, msg in enumerate(messages, start=1):
+            print(f"\n===== MESSAGE {idx}/{len(messages)} =====\n")
+            print(msg)
+        return 0
+
+    send_telegram_messages(messages)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for art in selected:
+        seen[art.key] = now_iso
+    save_seen(seen)
+    log.info("Saved %d sent articles to state/seen.json.", len(selected))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

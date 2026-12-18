@@ -1,0 +1,54 @@
+{
+  "model": "gemini-4-hydrogen",
+  "timezone_offset_hours": 3,
+  "lookback_hours": 14,
+  "max_candidates_for_ai": 80,
+  "max_regional": 6,
+  "max_global": 4,
+  "seen_retention_days": 7,
+  "regional_focus": "Middle East and the Arab world (including Egypt, Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman, Jordan, Lebanon, Syria, Palestine/Gaza, Israel, Iraq, Yemen, Iran, Sudan, Libya, Tunisia, Algeria, Morocco, and the Red Sea)",
+  "regional_keywords": [
+    "middle east", "gaza", "israel", "israeli", "palestine", "palestinian", "hamas",
+    "west bank", "iran", "iranian", "tehran", "iraq", "baghdad", "syria", "syrian",
+    "damascus", "lebanon", "lebanese", "beirut", "hezbollah", "jordan", "amman",
+    "egypt", "egyptian", "cairo", "suez", "saudi", "riyadh", "uae", "emirates",
+    "dubai", "abu dhabi", "qatar", "doha", "kuwait", "bahrain", "oman", "yemen",
+    "houthi", "red sea", "sudan", "khartoum", "libya", "tunisia", "algeria", "morocco",
+    "arab", "gulf", "opec"
+  ],
+  "sources": [
+    {
+      "name": "WSJ",
+      "feeds": [
+        "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+        "https://news.google.com/rss/search?q=site:wsj.com+when:14h&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Washington Post",
+      "feeds": [
+        "https://feeds.washingtonpost.com/rss/world",
+        "https://news.google.com/rss/search?q=site:washingtonpost.com+when:14h&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "AP News",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:apnews.com+when:14h&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Reuters",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:reuters.com+when:14h&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Regional Boost",
+      "infer_source_from_title": true,
+      "feeds": [
+        "https://news.google.com/rss/search?q=(site:reuters.com+OR+site:apnews.com+OR+site:wsj.com+OR+site:washingtonpost.com)+(%22Middle+East%22+OR+Gaza+OR+Israel+OR+Iran+OR+Egypt+OR+Saudi+OR+Syria+OR+Lebanon+OR+Yemen+OR+Iraq+OR+Jordan+OR+UAE+OR+Qatar+OR+Sudan)+when:14h&hl=en-US&gl=US&ceid=US:en"
+      ]
+    }
+  ]
+}
