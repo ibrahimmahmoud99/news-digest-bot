@@ -2,8 +2,8 @@
   "model": "gemini-4-hydrogen",
   "timezone_offset_hours": 3,
   "lookback_hours": 14,
-  "max_per_source": 8,
-  "max_candidates_for_ai": 120,
+  "max_per_source": 7,
+  "max_candidates_for_ai": 140,
   "max_regional": 8,
   "max_global": 4,
   "seen_retention_days": 7,
@@ -140,6 +140,46 @@
       "feeds": [
         "https://www.theguardian.com/world/middleeast/rss",
         "https://www.theguardian.com/world/rss"
+      ]
+    },
+    {
+      "name": "BBC",
+      "group": "international",
+      "feeds": [
+        "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml",
+        "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "https://feeds.bbci.co.uk/news/business/rss.xml"
+      ]
+    },
+    {
+      "name": "France 24",
+      "group": "international",
+      "feeds": [
+        "https://www.france24.com/en/middle-east/rss",
+        "https://www.france24.com/en/rss"
+      ]
+    },
+    {
+      "name": "DW",
+      "group": "international",
+      "feeds": [
+        "https://rss.dw.com/xml/rss-en-world",
+        "https://rss.dw.com/xml/rss-en-bus"
+      ]
+    },
+    {
+      "name": "CNBC",
+      "group": "international",
+      "feeds": [
+        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362",
+        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"
+      ]
+    },
+    {
+      "name": "NPR",
+      "group": "international",
+      "feeds": [
+        "https://feeds.npr.org/1004/rss.xml"
       ]
     },
     {

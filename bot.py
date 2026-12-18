@@ -56,6 +56,13 @@ SOURCE_ALIASES = {
     "the times of israel": "Times of Israel",
     "times of israel": "Times of Israel",
     "l'orient today": "L'Orient Today",
+    "bbc": "BBC",
+    "bbc news": "BBC",
+    "france 24": "France 24",
+    "dw": "DW",
+    "deutsche welle": "DW",
+    "cnbc": "CNBC",
+    "npr": "NPR",
 }
 
 logging.basicConfig(
