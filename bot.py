@@ -19,7 +19,6 @@ from urllib.parse import urlparse
 
 import feedparser
 import requests
-from google import genai
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -377,22 +376,6 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], F
         elapsed_s=time.monotonic() - t0,
     )
     return articles[:max_candidates], stats
-
-
-def _is_transient_gemini_error(exc: Exception) -> bool:
-    status = getattr(exc, "status_code", None)
-    if status in {429, 500, 502, 503, 504}:
-        return True
-    text = f"{type(exc).__name__}: {exc}".lower()
-    markers = (
-        "503", "429", "500", "502", "504",
-        "service_unavailable", "service unavailable",
-        "high demand", "overloaded", "unavailable",
-        "resource_exhausted", "rate limit", "ratelimit",
-        "timeout", "timed out", "internalservererror",
-        "connection", "temporarily",
-    )
-    return any(m in text for m in markers)
 
 
 INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1/interactions"
