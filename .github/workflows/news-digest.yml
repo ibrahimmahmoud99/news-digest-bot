@@ -49,7 +49,7 @@ jobs:
           fi
 
       - name: Save seen articles state
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ !cancelled() && inputs.dry_run != true }}
         run: |
           if [ -n "$(git status --porcelain state/seen.json)" ]; then
             git config user.name "github-actions[bot]"
