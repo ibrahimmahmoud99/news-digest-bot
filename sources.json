@@ -1,6 +1,6 @@
 {
-  "model": "gemini-4-hydrogen",
-  "fallback_models": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+  "model": "gemini-3.5-flash-lite",
+  "fallback_models": ["gemini-4-hydrogen", "gemini-3.1-flash-lite"],
   "timezone_offset_hours": 3,
   "lookback_hours": 14,
   "max_per_source": 7,
