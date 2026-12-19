@@ -10,6 +10,7 @@ import re
 import sys
 import time
 from calendar import timegm
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -204,80 +205,150 @@ def extract_published(entry: dict) -> datetime:
     return datetime.now(timezone.utc)
 
 
-def fetch_articles(config: dict, seen: dict[str, str]) -> list[Article]:
+@dataclass
+class FetchResult:
+    source_name: str
+    infer_source: bool
+    feed_url: str
+    is_gnews: bool
+    entries: list
+    error: str | None = None
+
+
+@dataclass
+class FetchStats:
+    total_feeds: int
+    ok_feeds: int
+    failed_feeds: list[str]
+    empty_feeds: list[str]
+    elapsed_s: float
+
+
+def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) -> FetchResult:
+    is_gnews = "news.google.com" in urlparse(feed_url).netloc
+    try:
+        resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        return FetchResult(
+            source_name=configured_name,
+            infer_source=infer_source,
+            feed_url=feed_url,
+            is_gnews=is_gnews,
+            entries=[],
+            error=str(exc),
+        )
+
+    parsed = feedparser.parse(resp.content)
+    return FetchResult(
+        source_name=configured_name,
+        infer_source=infer_source,
+        feed_url=feed_url,
+        is_gnews=is_gnews,
+        entries=list(parsed.entries),
+    )
+
+
+def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], FetchStats]:
+    t0 = time.monotonic()
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
     keywords = [kw.lower() for kw in config.get("regional_keywords", [])]
 
-    by_key: dict[str, Article] = {}
-
+    tasks: list[tuple[str, bool, str]] = []
     for src in config.get("sources", []):
         configured_name = src["name"]
         infer_source = bool(src.get("infer_source_from_title", False))
-
         for feed_url in src.get("feeds", []):
-            is_gnews = "news.google.com" in urlparse(feed_url).netloc
-            try:
-                resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
-                resp.raise_for_status()
-            except requests.RequestException as exc:
-                log.warning("Failed to fetch feed (%s): %s", configured_name, exc)
+            tasks.append((configured_name, infer_source, feed_url))
+
+    results: list[FetchResult] = []
+    max_workers = min(int(config.get("fetch_workers", 8)), max(1, len(tasks)))
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        future_map = {
+            pool.submit(_fetch_single_feed, name, infer_src, url): idx
+            for idx, (name, infer_src, url) in enumerate(tasks)
+        }
+        ordered: dict[int, FetchResult] = {}
+        for future in as_completed(future_map):
+            ordered[future_map[future]] = future.result()
+        results = [ordered[i] for i in range(len(tasks))]
+
+    by_key: dict[str, Article] = {}
+    failed_feeds: list[str] = []
+    empty_feeds: list[str] = []
+    ok_feeds = 0
+
+    for res in results:
+        configured_name = res.source_name
+        infer_source = res.infer_source
+        is_gnews = res.is_gnews
+        label = f"{configured_name} ({'Google News' if is_gnews else 'RSS'})"
+
+        if res.error is not None:
+            log.warning("Failed to fetch feed %s: %s", label, res.error)
+            failed_feeds.append(label)
+            continue
+
+        ok_feeds += 1
+        if not res.entries:
+            log.warning("Feed returned 0 entries: %s", label)
+            empty_feeds.append(label)
+            continue
+
+        log.info("Fetched %d entries from %s", len(res.entries), label)
+
+        for entry in res.entries:
+            raw_title = clean_html(entry.get("title", ""))
+            link = (entry.get("link") or "").strip()
+            if not raw_title or not link:
                 continue
 
-            parsed = feedparser.parse(resp.content)
-            log.info("Fetched %d entries from %s (%s)", len(parsed.entries), configured_name, "Google News" if is_gnews else "RSS")
+            if is_gnews:
+                title, inferred = parse_google_news_title(raw_title, entry)
+                source_name = inferred if (infer_source and inferred) else configured_name
+            else:
+                title = raw_title
+                source_name = configured_name
 
-            for entry in parsed.entries:
-                raw_title = clean_html(entry.get("title", ""))
-                link = (entry.get("link") or "").strip()
-                if not raw_title or not link:
-                    continue
+            published = extract_published(entry)
+            if published < cutoff:
+                continue
 
-                if is_gnews:
-                    title, inferred = parse_google_news_title(raw_title, entry)
-                    source_name = inferred if (infer_source and inferred) else configured_name
-                else:
-                    title = raw_title
-                    source_name = configured_name
+            key = title_key(title)
+            if key in seen:
+                continue
 
-                published = extract_published(entry)
-                if published < cutoff:
-                    continue
+            snippet = clean_html(entry.get("summary") or entry.get("description") or "")
+            # Google News descriptions typically just repeat the title and outlet name.
+            if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
+                snippet = ""
+            if len(snippet) > 500:
+                snippet = snippet[:497].rstrip() + "..."
 
-                key = title_key(title)
-                if key in seen:
-                    continue
+            haystack = f"{title} {snippet}".lower()
+            regional_hint = any(kw in haystack for kw in keywords)
 
-                snippet = clean_html(entry.get("summary") or entry.get("description") or "")
-                # Google News descriptions typically just repeat the title and outlet name.
-                if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
-                    snippet = ""
-                if len(snippet) > 500:
-                    snippet = snippet[:497].rstrip() + "..."
+            candidate = Article(
+                key=key,
+                title=title,
+                source=source_name,
+                link=link,
+                snippet=snippet,
+                published=published,
+                is_direct_link=not is_gnews,
+                regional_hint=regional_hint,
+            )
 
-                haystack = f"{title} {snippet}".lower()
-                regional_hint = any(kw in haystack for kw in keywords)
-
-                candidate = Article(
-                    key=key,
-                    title=title,
-                    source=source_name,
-                    link=link,
-                    snippet=snippet,
-                    published=published,
-                    is_direct_link=not is_gnews,
-                    regional_hint=regional_hint,
-                )
-
-                existing = by_key.get(key)
-                if existing is None:
+            existing = by_key.get(key)
+            if existing is None:
+                by_key[key] = candidate
+            else:
+                # Prefer direct official RSS link or richer snippet.
+                cand_score = (candidate.is_direct_link, len(candidate.snippet))
+                exist_score = (existing.is_direct_link, len(existing.snippet))
+                if cand_score > exist_score:
                     by_key[key] = candidate
-                else:
-                    # Prefer direct official RSS link or richer snippet.
-                    cand_score = (candidate.is_direct_link, len(candidate.snippet))
-                    exist_score = (existing.is_direct_link, len(existing.snippet))
-                    if cand_score > exist_score:
-                        by_key[key] = candidate
 
     articles = list(by_key.values())
     # Prioritize regional-hinted articles first, then newest.
@@ -296,7 +367,14 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> list[Article]:
         articles = balanced
 
     max_candidates = int(config.get("max_candidates_for_ai", 120))
-    return articles[:max_candidates]
+    stats = FetchStats(
+        total_feeds=len(tasks),
+        ok_feeds=ok_feeds,
+        failed_feeds=failed_feeds,
+        empty_feeds=empty_feeds,
+        elapsed_s=time.monotonic() - t0,
+    )
+    return articles[:max_candidates], stats
 
 
 def _is_transient_gemini_error(exc: Exception) -> bool:
@@ -315,7 +393,7 @@ def _is_transient_gemini_error(exc: Exception) -> bool:
     return any(m in text for m in markers)
 
 
-def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
+def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDigest, str, float]:
     if not os.environ.get("GEMINI_API_KEY"):
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
 
@@ -365,6 +443,7 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
 
     for idx, model in enumerate(models_to_try):
         log.info("Calling Gemini model: %s (%d/%d)", model, idx + 1, len(models_to_try))
+        t_model = time.monotonic()
         try:
             interaction = client.interactions.create(
                 model=model,
@@ -379,15 +458,17 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> NewsDigest:
             )
             if not interaction.output_text:
                 raise RuntimeError(f"Gemini model {model} returned an empty response.")
-            return NewsDigest.model_validate_json(interaction.output_text)
+            digest = NewsDigest.model_validate_json(interaction.output_text)
+            return digest, model, time.monotonic() - t_model
         except Exception as exc:
             last_exc = exc
             has_next = idx + 1 < len(models_to_try)
             if has_next and _is_transient_gemini_error(exc):
                 log.warning(
-                    "Model %s failed with transient error (%s). Falling back to %s in 3s...",
+                    "Model %s failed with transient error (%s) after %.1fs. Falling back to %s in 3s...",
                     model,
                     type(exc).__name__,
+                    time.monotonic() - t_model,
                     models_to_try[idx + 1],
                 )
                 time.sleep(3)
@@ -476,8 +557,13 @@ def format_digest_messages(
         else:
             if current:
                 messages.append(current)
-            # If a single block somehow exceeds the limit, truncate safely.
-            current = part[:TELEGRAM_MAX_LEN]
+            # If a single block exceeds the limit, strip HTML tags before truncating
+            # so Telegram never receives a broken tag.
+            if len(part) > TELEGRAM_MAX_LEN:
+                plain = html.escape(clean_html(part))
+                current = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
+            else:
+                current = part
     if current:
         messages.append(current)
 
@@ -513,12 +599,23 @@ def main() -> int:
     parser.add_argument("--fetch-only", action="store_true", help="Only fetch and list candidate articles (no Gemini or Telegram calls).")
     args = parser.parse_args()
 
+    t_start = time.monotonic()
     load_dotenv_if_present()
     config = load_config()
     seen = load_seen(int(config.get("seen_retention_days", 7)))
 
-    articles = fetch_articles(config, seen)
-    log.info("Collected %d unique unseen candidate articles.", len(articles))
+    articles, fetch_stats = fetch_articles(config, seen)
+    log.info(
+        "Collected %d unique unseen candidate articles (%d/%d feeds OK, %.1fs).",
+        len(articles),
+        fetch_stats.ok_feeds,
+        fetch_stats.total_feeds,
+        fetch_stats.elapsed_s,
+    )
+    if fetch_stats.failed_feeds:
+        log.warning("Failed feeds (%d): %s", len(fetch_stats.failed_feeds), ", ".join(fetch_stats.failed_feeds))
+    if fetch_stats.empty_feeds:
+        log.warning("Empty feeds (%d): %s", len(fetch_stats.empty_feeds), ", ".join(fetch_stats.empty_feeds))
 
     if args.fetch_only:
         for idx, art in enumerate(articles, start=1):
@@ -534,7 +631,7 @@ def main() -> int:
             save_seen(seen)
         return 0
 
-    digest = summarize_with_gemini(articles, config)
+    digest, used_model, gemini_elapsed = summarize_with_gemini(articles, config)
     messages, selected = format_digest_messages(
         digest,
         articles,
@@ -542,22 +639,35 @@ def main() -> int:
     )
 
     if not selected:
-        log.info("Gemini selected 0 articles; nothing to send.")
+        log.info("Gemini (%s) selected 0 articles; nothing to send.", used_model)
         return 0
 
     if args.dry_run:
         for idx, msg in enumerate(messages, start=1):
             print(f"\n===== MESSAGE {idx}/{len(messages)} =====\n")
             print(msg)
-        return 0
+    else:
+        send_telegram_messages(messages)
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for art in selected:
+            seen[art.key] = now_iso
+        save_seen(seen)
+        log.info("Saved %d sent articles to state/seen.json.", len(selected))
 
-    send_telegram_messages(messages)
-
-    now_iso = datetime.now(timezone.utc).isoformat()
-    for art in selected:
-        seen[art.key] = now_iso
-    save_seen(seen)
-    log.info("Saved %d sent articles to state/seen.json.", len(selected))
+    log.info(
+        "RUN SUMMARY | status=ok | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        "dry-run" if args.dry_run else "live",
+        fetch_stats.ok_feeds,
+        fetch_stats.total_feeds,
+        len(fetch_stats.failed_feeds),
+        len(fetch_stats.empty_feeds),
+        len(articles),
+        len(selected),
+        used_model,
+        fetch_stats.elapsed_s,
+        gemini_elapsed,
+        time.monotonic() - t_start,
+    )
     return 0
 
 
