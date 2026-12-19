@@ -148,10 +148,12 @@ def load_seen(retention_days: int) -> dict[str, str]:
 
 def save_seen(seen: dict[str, str]) -> None:
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    STATE_PATH.write_text(
+    tmp_path = STATE_PATH.with_suffix(".json.tmp")
+    tmp_path.write_text(
         json.dumps(seen, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    tmp_path.replace(STATE_PATH)
 
 
 def clean_html(text: str) -> str:
@@ -483,7 +485,7 @@ def format_digest_messages(
     digest: NewsDigest,
     articles: list[Article],
     tz_offset_hours: int,
-) -> tuple[list[str], list[Article]]:
+) -> tuple[list[tuple[str, list[Article]]], list[Article]]:
     tz = timezone(timedelta(hours=tz_offset_hours))
     now_local = datetime.now(tz)
     if now_local.hour < 5:
@@ -502,8 +504,8 @@ def format_digest_messages(
         f"<i>{html.escape(digest.headline_ar.strip())}</i>"
     )
 
-    regional_blocks: list[str] = []
-    global_blocks: list[str] = []
+    regional_blocks: list[tuple[str, Article]] = []
+    global_blocks: list[tuple[str, Article]] = []
     used_ids: set[int] = set()
     selected_articles: list[Article] = []
 
@@ -536,61 +538,127 @@ def format_digest_messages(
             f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>"
         )
         if item.category == "regional":
-            regional_blocks.append(block)
+            regional_blocks.append((block, art))
         else:
-            global_blocks.append(block)
+            global_blocks.append((block, art))
 
-    sections: list[str] = [header]
+    sections: list[tuple[str, Article | None]] = [(header, None)]
     if regional_blocks:
-        sections.append("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>")
+        sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", None))
         sections.extend(regional_blocks)
     if global_blocks:
-        sections.append("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>")
+        sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", None))
         sections.extend(global_blocks)
 
-    messages: list[str] = []
-    current = ""
-    for part in sections:
-        candidate = f"{current}\n\n{part}" if current else part
+    chunks: list[tuple[str, list[Article]]] = []
+    current_text = ""
+    current_articles: list[Article] = []
+    for part, art in sections:
+        candidate = f"{current_text}\n\n{part}" if current_text else part
         if len(candidate) <= TELEGRAM_MAX_LEN:
-            current = candidate
+            current_text = candidate
+            if art is not None:
+                current_articles.append(art)
         else:
-            if current:
-                messages.append(current)
+            if current_text:
+                chunks.append((current_text, current_articles))
             # If a single block exceeds the limit, strip HTML tags before truncating
             # so Telegram never receives a broken tag.
             if len(part) > TELEGRAM_MAX_LEN:
                 plain = html.escape(clean_html(part))
-                current = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
+                current_text = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
             else:
-                current = part
-    if current:
-        messages.append(current)
+                current_text = part
+            current_articles = [art] if art is not None else []
+    if current_text:
+        chunks.append((current_text, current_articles))
 
-    return messages, selected_articles
+    return chunks, selected_articles
 
 
-def send_telegram_messages(messages: list[str]) -> None:
+def _post_telegram_message(url: str, chat_id: str, text: str, part_idx: int, total_parts: int) -> None:
+    max_attempts = 2
+    for attempt in range(1, max_attempts + 1):
+        try:
+            resp = requests.post(
+                url,
+                json={
+                    "chat_id": chat_id,
+                    "text": text,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                },
+                timeout=20,
+            )
+        except requests.RequestException as exc:
+            if attempt < max_attempts:
+                log.warning(
+                    "Telegram network error on part %d/%d (attempt %d/%d): %s. Retrying in 2s...",
+                    part_idx, total_parts, attempt, max_attempts, exc,
+                )
+                time.sleep(2)
+                continue
+            raise RuntimeError(f"Telegram network error on part {part_idx}/{total_parts}: {exc}") from exc
+
+        if resp.ok:
+            return
+
+        retryable = resp.status_code == 429 or resp.status_code >= 500
+        if retryable and attempt < max_attempts:
+            delay = 3.0
+            if resp.status_code == 429:
+                try:
+                    delay = float(resp.json().get("parameters", {}).get("retry_after", 3))
+                except (ValueError, TypeError):
+                    delay = 3.0
+                delay = min(max(delay, 1.0), 30.0)
+            log.warning(
+                "Telegram HTTP %d on part %d/%d (attempt %d/%d). Retrying in %.1fs...",
+                resp.status_code, part_idx, total_parts, attempt, max_attempts, delay,
+            )
+            time.sleep(delay)
+            continue
+
+        raise RuntimeError(f"Telegram API error on part {part_idx}/{total_parts}: {resp.status_code} {resp.text}")
+
+
+def send_telegram_chunks(
+    chunks: list[tuple[str, list[Article]]],
+    seen: dict[str, str],
+) -> tuple[int, int]:
+    """Send Telegram message chunks sequentially and persist seen.json after EACH sent chunk."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         raise RuntimeError("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set.")
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    for idx, text in enumerate(messages, start=1):
-        resp = requests.post(
-            url,
-            json={
-                "chat_id": chat_id,
-                "text": text,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            },
-            timeout=20,
-        )
-        if not resp.ok:
-            raise RuntimeError(f"Telegram API error on part {idx}: {resp.status_code} {resp.text}")
-        log.info("Sent Telegram message %d/%d (%d chars)", idx, len(messages), len(text))
+    total_parts = len(chunks)
+    sent_parts = 0
+    saved_articles = 0
+
+    for idx, (text, chunk_articles) in enumerate(chunks, start=1):
+        try:
+            _post_telegram_message(url, chat_id, text, idx, total_parts)
+        except Exception as exc:
+            log.error(
+                "PARTIAL SEND FAILURE on part %d/%d (already sent & saved %d articles from %d chunk(s)): %s",
+                idx, total_parts, saved_articles, sent_parts, exc,
+            )
+            raise
+
+        sent_parts += 1
+        log.info("Sent Telegram message %d/%d (%d chars, %d articles)", idx, total_parts, len(text), len(chunk_articles))
+
+        if chunk_articles:
+            now_iso = datetime.now(timezone.utc).isoformat()
+            for art in chunk_articles:
+                seen[art.key] = now_iso
+            save_seen(seen)
+            saved_articles += len(chunk_articles)
+            log.info("Persisted %d sent article(s) to state/seen.json (total saved this run: %d).", len(chunk_articles), saved_articles)
+
+    return sent_parts, saved_articles
 
 
 def main() -> int:
@@ -632,7 +700,7 @@ def main() -> int:
         return 0
 
     digest, used_model, gemini_elapsed = summarize_with_gemini(articles, config)
-    messages, selected = format_digest_messages(
+    chunks, selected = format_digest_messages(
         digest,
         articles,
         int(config.get("timezone_offset_hours", 3)),
@@ -643,16 +711,12 @@ def main() -> int:
         return 0
 
     if args.dry_run:
-        for idx, msg in enumerate(messages, start=1):
-            print(f"\n===== MESSAGE {idx}/{len(messages)} =====\n")
+        for idx, (msg, chunk_articles) in enumerate(chunks, start=1):
+            print(f"\n===== MESSAGE {idx}/{len(chunks)} ({len(chunk_articles)} articles) =====\n")
             print(msg)
     else:
-        send_telegram_messages(messages)
-        now_iso = datetime.now(timezone.utc).isoformat()
-        for art in selected:
-            seen[art.key] = now_iso
-        save_seen(seen)
-        log.info("Saved %d sent articles to state/seen.json.", len(selected))
+        sent_parts, saved_articles = send_telegram_chunks(chunks, seen)
+        log.info("Completed Telegram delivery: %d/%d chunks sent, %d articles saved to state/seen.json.", sent_parts, len(chunks), saved_articles)
 
     log.info(
         "RUN SUMMARY | status=ok | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
