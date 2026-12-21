@@ -12,6 +12,12 @@ on:
         default: false
         type: boolean
 
+      fetch_only:
+        description: "Fetch and display candidate articles only (no Gemini or Telegram)"
+        required: false
+        default: false
+        type: boolean
+
 permissions:
   contents: write
 
@@ -39,20 +45,22 @@ jobs:
       - name: Run partial-send safety test
         run: python -m unittest tests/test_partial_send.py -v
 
-      - name: Run news digest bot
+       - name: Run news digest bot
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ inputs.fetch_only }}" = "true" ]; then
+            python bot.py --fetch-only
+          elif [ "${{ inputs.dry_run }}" = "true" ]; then
             python bot.py --dry-run
           else
             python bot.py
           fi
 
       - name: Save seen articles state
-        if: ${{ !cancelled() && inputs.dry_run != true }}
+        if: ${{ !cancelled() && inputs.dry_run != true && inputs.fetch_only != true }}
         run: |
           if [ -n "$(git status --porcelain state/seen.json)" ]; then
             git config user.name "github-actions[bot]"
