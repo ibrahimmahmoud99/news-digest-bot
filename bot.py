@@ -123,7 +123,7 @@ def load_config() -> dict:
     return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 
 
-def load_seen(retention_days: int) -> dict[str, str]:
+def load_seen(retention_days: int) -> dict[str, dict[str, str]]:
     if not STATE_PATH.exists():
         return {}
     try:
@@ -133,24 +133,65 @@ def load_seen(retention_days: int) -> dict[str, str]:
         return {}
 
     cutoff = datetime.now(timezone.utc) - timedelta(days=retention_days)
-    pruned: dict[str, str] = {}
-    for key, ts in data.items():
+    pruned: dict[str, dict[str, str]] = {}
+    for key, raw in data.items():
+        if isinstance(raw, str):
+            ts_str, title, source = raw, "", ""
+        elif isinstance(raw, dict):
+            ts_str = str(raw.get("ts", ""))
+            title = str(raw.get("title", ""))
+            source = str(raw.get("source", ""))
+        else:
+            continue
         try:
-            dt = datetime.fromisoformat(ts)
+            dt = datetime.fromisoformat(ts_str)
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)
             if dt >= cutoff:
-                pruned[key] = dt.isoformat()
+                entry: dict[str, str] = {"ts": dt.isoformat()}
+                if title:
+                    entry["title"] = title
+                if source:
+                    entry["source"] = source
+                pruned[key] = entry
         except ValueError:
             continue
     return pruned
 
 
-def save_seen(seen: dict[str, str]) -> None:
+def get_recent_sent_titles(
+    seen: dict[str, dict[str, str]],
+    hours: int = 36,
+    limit: int = 20,
+) -> list[str]:
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    recent: list[tuple[datetime, str]] = []
+    for entry in seen.values():
+        if not isinstance(entry, dict):
+            continue
+        title = (entry.get("title") or "").strip()
+        ts_str = entry.get("ts") or ""
+        if not title or not ts_str:
+            continue
+        try:
+            dt = datetime.fromisoformat(ts_str)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if dt >= cutoff:
+            source = (entry.get("source") or "").strip()
+            label = f"({source}) {title}" if source else title
+            recent.append((dt, label))
+    recent.sort(key=lambda item: item[0], reverse=True)
+    return [label for _, label in recent[:limit]]
+
+
+def save_seen(seen: dict[str, dict[str, str]]) -> None:
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = STATE_PATH.with_suffix(".json.tmp")
     tmp_path.write_text(
-        json.dumps(seen, indent=2, sort_keys=True) + "\n",
+        json.dumps(seen, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     tmp_path.replace(STATE_PATH)
@@ -281,11 +322,67 @@ def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) 
     )
 
 
-def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], FetchStats]:
+def compile_regional_pattern(keywords: list[str]) -> re.Pattern[str] | None:
+    cleaned = [kw.strip() for kw in keywords if kw and kw.strip()]
+    if not cleaned:
+        return None
+    # Sort longest-first so multi-word phrases like "middle east" match cleanly.
+    cleaned.sort(key=len, reverse=True)
+    pattern = r"\b(?:" + "|".join(re.escape(kw) for kw in cleaned) + r")\b"
+    return re.compile(pattern, re.IGNORECASE)
+
+
+def select_balanced_candidates(articles: list[Article], config: dict) -> list[Article]:
+    max_per_source = int(config.get("max_per_source", 8))
+    max_candidates = int(config.get("max_candidates_for_ai", 140))
+    reg_quota = int(config.get("max_regional_candidates", 90))
+    glob_quota = int(config.get("max_global_candidates", 50))
+
+    regional_all = sorted((a for a in articles if a.regional_hint), key=lambda a: a.published, reverse=True)
+    global_all = sorted((a for a in articles if not a.regional_hint), key=lambda a: a.published, reverse=True)
+
+    counts: dict[str, int] = {}
+
+    def _cap_source(pool: list[Article]) -> list[Article]:
+        if max_per_source <= 0:
+            return pool
+        out: list[Article] = []
+        for art in pool:
+            c = counts.get(art.source, 0)
+            if c < max_per_source:
+                out.append(art)
+                counts[art.source] = c + 1
+        return out
+
+    reg_pool = _cap_source(regional_all)
+    glob_pool = _cap_source(global_all)
+
+    selected_reg = reg_pool[:reg_quota]
+    selected_glob = glob_pool[:glob_quota]
+
+    # Spillover: if one bucket didn't fill its quota, give the unused slots to the other.
+    rem_reg = reg_pool[len(selected_reg):]
+    rem_glob = glob_pool[len(selected_glob):]
+
+    combined = selected_reg + selected_glob
+    spare = max(0, max_candidates - len(combined))
+    if spare > 0 and rem_reg:
+        take = rem_reg[:spare]
+        selected_reg.extend(take)
+        spare -= len(take)
+    if spare > 0 and rem_glob:
+        take = rem_glob[:spare]
+        selected_glob.extend(take)
+
+    return (selected_reg + selected_glob)[:max_candidates]
+
+
+def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[Article], FetchStats]:
     t0 = time.monotonic()
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
-    keywords = [kw.lower() for kw in config.get("regional_keywords", [])]
+    regional_re = compile_regional_pattern(config.get("regional_keywords", []))
+    max_snippet_chars = int(config.get("max_snippet_chars", 900))
 
     tasks: list[tuple[str, bool, str]] = []
     for src in config.get("sources", []):
@@ -355,11 +452,11 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], F
             # Google News descriptions typically just repeat the title and outlet name.
             if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
                 snippet = ""
-            if len(snippet) > 500:
-                snippet = snippet[:497].rstrip() + "..."
+            if len(snippet) > max_snippet_chars:
+                snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
 
-            haystack = f"{title} {snippet}".lower()
-            regional_hint = any(kw in haystack for kw in keywords)
+            haystack = f"{title} {snippet}"
+            regional_hint = bool(regional_re and regional_re.search(haystack))
 
             candidate = Article(
                 key=key,
@@ -382,23 +479,7 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], F
                 if cand_score > exist_score:
                     by_key[key] = candidate
 
-    articles = list(by_key.values())
-    # Prioritize regional-hinted articles first, then newest.
-    articles.sort(key=lambda a: (a.regional_hint, a.published), reverse=True)
-
-    # Cap articles per source so high-volume feeds don't crowd out smaller outlets.
-    max_per_source = int(config.get("max_per_source", 8))
-    if max_per_source > 0:
-        counts: dict[str, int] = {}
-        balanced: list[Article] = []
-        for art in articles:
-            c = counts.get(art.source, 0)
-            if c < max_per_source:
-                balanced.append(art)
-                counts[art.source] = c + 1
-        articles = balanced
-
-    max_candidates = int(config.get("max_candidates_for_ai", 120))
+    selected_candidates = select_balanced_candidates(list(by_key.values()), config)
     stats = FetchStats(
         total_feeds=len(tasks),
         ok_feeds=ok_feeds,
@@ -406,7 +487,7 @@ def fetch_articles(config: dict, seen: dict[str, str]) -> tuple[list[Article], F
         empty_feeds=empty_feeds,
         elapsed_s=time.monotonic() - t0,
     )
-    return articles[:max_candidates], stats
+    return selected_candidates, stats
 
 
 INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1/interactions"
@@ -432,7 +513,11 @@ def _extract_gemini_output_text(payload: dict) -> str:
     return "".join(reversed(texts)).strip()
 
 
-def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDigest, str, float]:
+def summarize_with_gemini(
+    articles: list[Article],
+    config: dict,
+    recent_sent_titles: list[str] | None = None,
+) -> tuple[NewsDigest, str, float]:
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
@@ -473,8 +558,18 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDi
             block += f"\n    Snippet: {art.snippet}"
         lines.append(block)
 
+    recent_block = ""
+    if recent_sent_titles:
+        recent_lines = "\n".join(f"- {t}" for t in recent_sent_titles)
+        recent_block = (
+            "Already sent in recent briefings (SKIP these same events even if another outlet rewrote "
+            "the headline, UNLESS there is a major new development):\n"
+            f"{recent_lines}\n\n"
+        )
+
     prompt = (
-        "Here are the newly published candidate articles from the last cycle. "
+        recent_block
+        + "Here are the newly published candidate articles from the last cycle. "
         "Select and summarize the most important ones according to your instructions:\n\n"
         + "\n\n".join(lines)
     )
@@ -713,7 +808,7 @@ def _post_telegram_message(url: str, chat_id: str, text: str, part_idx: int, tot
 
 def send_telegram_chunks(
     chunks: list[tuple[str, list[Article]]],
-    seen: dict[str, str],
+    seen: dict[str, dict[str, str]],
 ) -> tuple[int, int]:
     """Send Telegram message chunks sequentially and persist seen.json after EACH sent chunk."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -742,7 +837,11 @@ def send_telegram_chunks(
         if chunk_articles:
             now_iso = datetime.now(timezone.utc).isoformat()
             for art in chunk_articles:
-                seen[art.key] = now_iso
+                seen[art.key] = {
+                    "ts": now_iso,
+                    "title": art.title,
+                    "source": art.source,
+                }
             save_seen(seen)
             saved_articles += len(chunk_articles)
             log.info("Persisted %d sent article(s) to state/seen.json (total saved this run: %d).", len(chunk_articles), saved_articles)
@@ -762,9 +861,13 @@ def main() -> int:
     seen = load_seen(int(config.get("seen_retention_days", 7)))
 
     articles, fetch_stats = fetch_articles(config, seen)
+    reg_cand = sum(1 for a in articles if a.regional_hint)
+    glob_cand = len(articles) - reg_cand
     log.info(
-        "Collected %d unique unseen candidate articles (%d/%d feeds OK, %.1fs).",
+        "Collected %d unique unseen candidate articles (regional=%d, global=%d; %d/%d feeds OK, %.1fs).",
         len(articles),
+        reg_cand,
+        glob_cand,
         fetch_stats.ok_feeds,
         fetch_stats.total_feeds,
         fetch_stats.elapsed_s,
@@ -788,7 +891,16 @@ def main() -> int:
             save_seen(seen)
         return 0
 
-    digest, used_model, gemini_elapsed = summarize_with_gemini(articles, config)
+    recent_titles = get_recent_sent_titles(
+        seen,
+        hours=int(config.get("recent_dedup_hours", 36)),
+        limit=int(config.get("recent_dedup_limit", 20)),
+    )
+    digest, used_model, gemini_elapsed = summarize_with_gemini(
+        articles,
+        config,
+        recent_sent_titles=recent_titles,
+    )
     chunks, selected = format_digest_messages(
         digest,
         articles,
