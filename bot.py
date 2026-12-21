@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import sys
+import threading
 import time
 from calendar import timegm
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -225,11 +226,41 @@ class FetchStats:
     elapsed_s: float
 
 
+# Google News throttles bursts from a single IP, so cap concurrent requests to it
+# (direct publisher RSS feeds stay fully parallel).
+GNEWS_MAX_CONCURRENT = 2
+GNEWS_SPACING_S = 0.5
+GNEWS_RETRY_DELAY_S = 3.0
+_gnews_semaphore = threading.Semaphore(GNEWS_MAX_CONCURRENT)
+
+
+def _http_get_feed(feed_url: str, is_gnews: bool) -> requests.Response:
+    if not is_gnews:
+        resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
+        resp.raise_for_status()
+        return resp
+
+    last_exc: requests.RequestException | None = None
+    for attempt in range(1, 3):
+        with _gnews_semaphore:
+            try:
+                resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
+                resp.raise_for_status()
+                return resp
+            except requests.RequestException as exc:
+                last_exc = exc
+            finally:
+                time.sleep(GNEWS_SPACING_S)
+        if attempt == 1:
+            time.sleep(GNEWS_RETRY_DELAY_S)
+    assert last_exc is not None
+    raise last_exc
+
+
 def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) -> FetchResult:
     is_gnews = "news.google.com" in urlparse(feed_url).netloc
     try:
-        resp = requests.get(feed_url, headers=HTTP_HEADERS, timeout=20)
-        resp.raise_for_status()
+        resp = _http_get_feed(feed_url, is_gnews)
     except requests.RequestException as exc:
         return FetchResult(
             source_name=configured_name,
