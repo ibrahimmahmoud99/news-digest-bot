@@ -459,11 +459,34 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDi
     }
     last_exc: Exception | None = None
 
-    # Call the Interactions REST endpoint directly so there are NO hidden SDK retries:
-    # each model gets a single bounded attempt before fast failover to the next model.
-    for idx, model in enumerate(models_to_try):
-        has_next = idx + 1 < len(models_to_try)
-        log.info("Calling Gemini model: %s (%d/%d, timeout=%ds, no hidden retries)", model, idx + 1, len(models_to_try), timeout_s)
+    # Bounded retry plan: try every model once per round, with a pause between rounds.
+    # A hard total budget guarantees the whole step can never hang for minutes.
+    rounds = max(1, int(config.get("gemini_rounds", 2)))
+    round_delay_s = float(config.get("gemini_round_delay_s", 20))
+    total_budget_s = float(config.get("gemini_total_budget_s", 240))
+    attempts = [(rnd, model) for rnd in range(1, rounds + 1) for model in models_to_try]
+    t_all = time.monotonic()
+
+    # Call the Interactions REST endpoint directly so there are NO hidden SDK retries.
+    for i, (rnd, model) in enumerate(attempts):
+        if rnd > 1 and model == models_to_try[0]:
+            log.warning(
+                "All %d models failed in round %d. Waiting %.0fs before round %d/%d...",
+                len(models_to_try), rnd - 1, round_delay_s, rnd, rounds,
+            )
+            time.sleep(round_delay_s)
+
+        remaining = total_budget_s - (time.monotonic() - t_all)
+        if remaining < 5:
+            log.error("Gemini total budget of %.0fs exhausted; stopping retries.", total_budget_s)
+            break
+        attempt_timeout = min(timeout_s, remaining)
+        has_next = i + 1 < len(attempts)
+
+        log.info(
+            "Calling Gemini model: %s (round %d/%d, model %d/%d, timeout=%.0fs, no hidden retries)",
+            model, rnd, rounds, models_to_try.index(model) + 1, len(models_to_try), attempt_timeout,
+        )
         t_model = time.monotonic()
         body = {
             "model": model,
@@ -478,17 +501,14 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDi
                 INTERACTIONS_URL,
                 headers=headers,
                 json=body,
-                timeout=timeout_s,
+                timeout=attempt_timeout,
             )
             elapsed = time.monotonic() - t_model
         except requests.RequestException as exc:
             elapsed = time.monotonic() - t_model
             last_exc = RuntimeError(f"Gemini model {model} request failed after {elapsed:.1f}s: {exc}")
             if has_next:
-                log.warning(
-                    "Model %s failed (%s) after %.1fs. Falling back to %s in 1.5s...",
-                    model, type(exc).__name__, elapsed, models_to_try[idx + 1],
-                )
+                log.warning("Model %s failed (%s) after %.1fs. Moving on in 1.5s...", model, type(exc).__name__, elapsed)
                 time.sleep(1.5)
                 continue
             raise last_exc from exc
@@ -497,10 +517,7 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDi
             last_exc = RuntimeError(f"Gemini model {model} HTTP {resp.status_code} after {elapsed:.1f}s: {resp.text[:300]}")
             retryable = resp.status_code in {408, 429, 500, 502, 503, 504}
             if has_next and retryable:
-                log.warning(
-                    "Model %s returned HTTP %d after %.1fs. Falling back to %s in 1.5s...",
-                    model, resp.status_code, elapsed, models_to_try[idx + 1],
-                )
+                log.warning("Model %s returned HTTP %d after %.1fs. Moving on in 1.5s...", model, resp.status_code, elapsed)
                 time.sleep(1.5)
                 continue
             raise last_exc
@@ -509,16 +526,13 @@ def summarize_with_gemini(articles: list[Article], config: dict) -> tuple[NewsDi
         if not raw_text:
             last_exc = RuntimeError(f"Gemini model {model} returned an empty response after {elapsed:.1f}s.")
             if has_next:
-                log.warning(
-                    "Model %s returned empty output after %.1fs. Falling back to %s in 1.5s...",
-                    model, elapsed, models_to_try[idx + 1],
-                )
+                log.warning("Model %s returned empty output after %.1fs. Moving on in 1.5s...", model, elapsed)
                 time.sleep(1.5)
                 continue
             raise last_exc
 
         digest = NewsDigest.model_validate_json(raw_text)
-        log.info("Model %s succeeded (HTTP %d) in %.1fs.", model, resp.status_code, elapsed)
+        log.info("Model %s succeeded (HTTP %d) in %.1fs (round %d).", model, resp.status_code, elapsed, rnd)
         return digest, model, elapsed
 
     assert last_exc is not None
