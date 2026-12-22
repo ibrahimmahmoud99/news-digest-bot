@@ -2,8 +2,8 @@ name: News Digest Bot
 
 on:
   schedule:
-    # 09:00 UTC = 12:00 PM (UTC+3), 21:00 UTC = 12:00 AM (UTC+3)
-    - cron: "0 9,21 * * *"
+    # 08:53 UTC = 11:53 AM (UTC+3), 20:53 UTC = 11:53 PM (UTC+3) (off :00 to reduce GitHub Actions delay)
+    - cron: "53 8,20 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
