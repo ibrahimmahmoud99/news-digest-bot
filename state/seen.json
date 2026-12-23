@@ -8,6 +8,11 @@
   "038f4a924d6dc6f6": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
+  "0494a171c3043f93": {
+    "source": "Al Jazeera",
+    "title": "US approves $12bn ballistic warning system for Saudi Arabia: What we know",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
+  },
   "0856d19183d7fe08": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
   },
@@ -68,6 +73,16 @@
   "287ae01b4d03f5f9": {
     "ts": "2026-12-18T19:11:47.586224+00:00"
   },
+  "298b2d13ee31fcff": {
+    "source": "The Guardian",
+    "title": "Chile charges Anglo American executives over copper mine river spill",
+    "ts": "2026-12-23T00:49:35.725477+00:00"
+  },
+  "29cd57dc28d62d07": {
+    "source": "CNBC",
+    "title": "Bitcoin rallies after Anthropic research appears to temper quantum jitters",
+    "ts": "2026-12-23T00:49:35.725477+00:00"
+  },
   "2b90c0438ef1dbbf": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
   },
@@ -103,8 +118,18 @@
   "386acd994f343b84": {
     "ts": "2026-12-19T23:39:31.174068+00:00"
   },
+  "432969e9fda1c361": {
+    "source": "The Guardian",
+    "title": "12-day-old boy dies in Gaza as UN says Eisenkot government still blocking aid",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
+  },
   "44b468f4fe0ab347": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
+  },
+  "4576c384218b3ca5": {
+    "source": "Mada Masr",
+    "title": "Supply Ministry tests smaller subsidized bread as bakeries warn of public anger",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
   },
   "484494b92be748e2": {
     "ts": "2026-12-19T23:39:30.685048+00:00"
@@ -164,6 +189,11 @@
   "76b438a6f31cc568": {
     "ts": "2026-12-19T00:03:24.051110+00:00"
   },
+  "76ba8e83a326dccd": {
+    "source": "Middle East Eye",
+    "title": "UN reports ‘clear progress’ on Hormuz mechanism after Tehran talks",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
+  },
   "773bf307a8e524a3": {
     "ts": "2026-12-18T19:54:32.930521+00:00"
   },
@@ -199,6 +229,11 @@
   "8369abb190289b0d": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
+  "841522614f75536a": {
+    "source": "France 24",
+    "title": "France faces drug 'crisis' amid record cocaine seizures",
+    "ts": "2026-12-23T00:49:35.725477+00:00"
+  },
   "866fe82022815ebb": {
     "ts": "2026-12-18T19:54:32.930521+00:00"
   },
@@ -213,6 +248,11 @@
   },
   "94ae153020a27f33": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
+  },
+  "94cff4ae2454395a": {
+    "source": "Al Jazeera",
+    "title": "Ethiopia seeks $22.5bn compensation from Egypt over Nile projects",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
   },
   "94d0916d4ec731f7": {
     "source": "Reuters",
@@ -236,6 +276,11 @@
   },
   "9cce4faca134d331": {
     "ts": "2026-12-18T19:11:47.586224+00:00"
+  },
+  "9ce86d0dcdd0e7ce": {
+    "source": "BBC",
+    "title": "Trump confirms deal to sell historic property near White House to his library foundation",
+    "ts": "2026-12-23T00:49:35.725477+00:00"
   },
   "9d8a10115006b420": {
     "source": "Al Jazeera",
@@ -292,6 +337,11 @@
   "b5878f78e561e635": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
   },
+  "b89ab8f76e56e4e7": {
+    "source": "AP News",
+    "title": "Iran blames US for a rare drone strike in Iraq that killed 3 Iranians and an Iraqi",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
+  },
   "b90ad2832a69c193": {
     "ts": "2026-12-18T19:11:47.586224+00:00"
   },
@@ -329,6 +379,11 @@
   },
   "cc6a36724d15682a": {
     "ts": "2026-12-18T19:11:47.586224+00:00"
+  },
+  "ccc3d07087b10c39": {
+    "source": "France 24",
+    "title": "Trump says 'no immediate plan' for new strikes on Iran after meeting Eisenkot",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
   },
   "cd087e69aba2a542": {
     "ts": "2026-12-19T00:03:24.051110+00:00"
@@ -394,5 +449,10 @@
   },
   "ff515d18dcfba356": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
+  },
+  "ffe07c9054aadbbd": {
+    "source": "Middle East Eye",
+    "title": "Former Lebanese prime minister and president among those indicted over 2020 Beirut port blast",
+    "ts": "2026-12-23T00:49:31.982599+00:00"
   }
 }
