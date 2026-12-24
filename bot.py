@@ -101,17 +101,40 @@ class DigestItem(BaseModel):
             "empty string for global stories or regional stories outside those files."
         ),
     )
+    tag_ar: str = Field(
+        default="",
+        description=(
+            "Short 1-2 word Arabic topic tag for quick scanning "
+            "(e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي')."
+        ),
+    )
     summary_ar: str = Field(
         description=(
             "Concise, objective summary in clear Modern Standard Arabic (2-3 sentences max) "
             "based strictly on the provided title and snippet. Do not invent facts."
         )
     )
+    why_it_matters_ar: str = Field(
+        default="",
+        description=(
+            "ONLY for the single top story (matching top_story_id): 1 brief Arabic sentence "
+            "explaining why it matters or its key impact, strictly grounded in the provided facts. "
+            "Leave empty string for all other items."
+        ),
+    )
 
 
 class NewsDigest(BaseModel):
     headline_ar: str = Field(
         description="A single concise Arabic sentence capturing the main theme of this briefing."
+    )
+    quick_take_ar: list[str] = Field(
+        default_factory=list,
+        description="Up to 3 ultra-brief Arabic bullet lines (max 12 words each) for a 15-second scan of the top developments.",
+    )
+    top_story_id: int | None = Field(
+        default=None,
+        description="Numeric ID of the single most important story among the selected items.",
     )
     items: list[DigestItem] = Field(
         description="Selected top stories, regional first, then global."
@@ -647,12 +670,13 @@ def summarize_with_gemini(
         "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
         "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
         "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
-        "6. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
+        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
+        "6. Identify the single most consequential story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
+        "7. STRICT GROUNDING: Base every summary, bullet, and `why_it_matters_ar` ONLY on the provided title and snippet. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "7. Order the returned items with all 'regional' items first (grouped by watch_file order), followed by 'global' items.\n"
-        "8. Only reference numeric IDs that exist in the input list."
+        "8. Order the returned items with all 'regional' items first (grouped by watch_file order), followed by 'global' items.\n"
+        "9. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
@@ -833,14 +857,21 @@ def format_digest_messages(
         period = "نشرة المساء"
     date_str = now_local.strftime("%Y-%m-%d | %I:%M %p")
 
-    header = (
-        f"📰 <b>{period} — أهم التقارير</b>\n"
-        f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})\n\n"
-        f"<i>{html.escape(digest.headline_ar.strip())}</i>"
-    )
+    header_parts = [
+        f"📰 <b>{period} — أهم التقارير</b>",
+        f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})",
+        "",
+        f"<i>{html.escape(digest.headline_ar.strip())}</i>",
+    ]
+    quick_bullets = [b.strip().lstrip("•- ").strip() for b in digest.quick_take_ar if b and b.strip()][:3]
+    if quick_bullets:
+        header_parts.append("")
+        header_parts.append("⚡ <b>في 15 ثانية:</b>")
+        for bullet in quick_bullets:
+            header_parts.append(f"• {html.escape(bullet)}")
+    header = "\n".join(header_parts)
 
-    regional_items: list[tuple[DigestItem, Article]] = []
-    global_items: list[tuple[DigestItem, Article]] = []
+    valid_items: list[tuple[DigestItem, Article]] = []
     used_ids: set[int] = set()
     selected_articles: list[Article] = []
 
@@ -849,27 +880,47 @@ def format_digest_messages(
             continue
         used_ids.add(item.id)
         art = articles[item.id - 1]
+        valid_items.append((item, art))
         selected_articles.append(art)
-        if item.category == "regional":
+
+    top_id = digest.top_story_id
+    has_valid_top = top_id is not None and any(item.id == top_id for item, _ in valid_items)
+
+    top_story_item: tuple[DigestItem, Article] | None = None
+    regional_items: list[tuple[DigestItem, Article]] = []
+    global_items: list[tuple[DigestItem, Article]] = []
+
+    for item, art in valid_items:
+        if has_valid_top and item.id == top_id:
+            top_story_item = (item, art)
+        elif item.category == "regional":
             regional_items.append((item, art))
         else:
             global_items.append((item, art))
 
-    def _render_block(num: int, item: DigestItem, art: Article) -> tuple[str, Article]:
+    def _render_block(num: int | None, item: DigestItem, art: Article, *, include_why: bool = False) -> tuple[str, Article]:
         safe_title = html.escape(art.title)
         safe_source = html.escape(art.source)
+        safe_tag = html.escape(item.tag_ar.strip())
         safe_summary = html.escape(item.summary_ar.strip())
+        safe_why = html.escape(item.why_it_matters_ar.strip())
         safe_link = html.escape(art.link, quote=True)
-        block_lines = [
-            f"<b>{num}. {safe_title}</b>",
-            f"🏷 <i>{safe_source}</i>",
-        ]
+
+        title_line = f"<b>{num}. {safe_title}</b>" if num is not None else f"<b>{safe_title}</b>"
+        meta_line = f"🏷 <i>{safe_source}</i> · <b>[{safe_tag}]</b>" if safe_tag else f"🏷 <i>{safe_source}</i>"
+        block_lines = [title_line, meta_line]
         if safe_summary:
             block_lines.append(safe_summary)
+        if include_why and safe_why:
+            block_lines.append(f"💡 <b>لماذا يهم؟</b> {safe_why}")
         block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
         return "\n".join(block_lines), art
 
     sections: list[tuple[str, Article | None]] = [(header, None)]
+    if top_story_item is not None:
+        sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", None))
+        sections.append(_render_block(None, top_story_item[0], top_story_item[1], include_why=True))
+
     has_watch_files = any(item.watch_file.strip() for item, _ in regional_items)
 
     if regional_items:
