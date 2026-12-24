@@ -1,6 +1,16 @@
 {
   "model": "gemini-3.5-flash-lite",
-  "fallback_models": ["gemini-4-hydrogen", "gemini-3.1-flash-lite"],
+  "fallback_models": [
+    "gemini-3.6-flash",
+    "gemini-4-hydrogen",
+    "gemini-3.1-flash-lite",
+    "gemma-4-31b-it",
+    "gemma-4-26b-a4b-it"
+  ],
+  "gemini_rounds": 3,
+  "gemini_round_delays_s": [20, 45],
+  "gemini_total_budget_s": 360,
+  "headlines_fallback_on_transient": true,
   "timezone_offset_hours": 3,
   "lookback_hours": 14,
   "max_per_source": 7,
@@ -12,7 +22,7 @@
   "max_global": 4,
   "seen_retention_days": 7,
   "recent_dedup_hours": 36,
-  "recent_dedup_limit": 40,
+  "recent_dedup_limit": 20,
   "regional_focus": "Middle East and the Arab world, with particular attention to Egypt and the Levant (Egypt, Palestine/Gaza, Israel, Lebanon, Syria, Jordan, Iraq) as well as the Gulf (Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman), Yemen, Iran, Sudan, Libya, and the Red Sea",
   "regional_keywords": [
     "middle east", "gaza", "israel", "israeli", "palestine", "palestinian", "hamas",

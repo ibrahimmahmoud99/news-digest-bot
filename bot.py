@@ -494,6 +494,10 @@ INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1/interactions"
 GEMINI_TIMEOUT_S = 45
 
 
+class TransientGeminiError(RuntimeError):
+    """Raised when all Gemini/Gemma models fail with transient errors (503, 429, timeout, etc.)."""
+
+
 def _extract_gemini_output_text(payload: dict) -> str:
     if isinstance(payload.get("output_text"), str) and payload["output_text"].strip():
         return payload["output_text"]
@@ -585,22 +589,27 @@ def summarize_with_gemini(
     }
     last_exc: Exception | None = None
 
-    # Bounded retry plan: try every model once per round, with a pause between rounds.
+    # Bounded retry plan: try every model once per round, with progressive pauses between rounds.
     # A hard total budget guarantees the whole step can never hang for minutes.
-    rounds = max(1, int(config.get("gemini_rounds", 2)))
-    round_delay_s = float(config.get("gemini_round_delay_s", 20))
-    total_budget_s = float(config.get("gemini_total_budget_s", 240))
+    rounds = max(1, int(config.get("gemini_rounds", 3)))
+    raw_delays = config.get("gemini_round_delays_s")
+    if isinstance(raw_delays, list) and raw_delays:
+        round_delays = [float(d) for d in raw_delays]
+    else:
+        round_delays = [float(config.get("gemini_round_delay_s", 20))]
+    total_budget_s = float(config.get("gemini_total_budget_s", 360))
     attempts = [(rnd, model) for rnd in range(1, rounds + 1) for model in models_to_try]
     t_all = time.monotonic()
 
     # Call the Interactions REST endpoint directly so there are NO hidden SDK retries.
     for i, (rnd, model) in enumerate(attempts):
         if rnd > 1 and model == models_to_try[0]:
+            delay_s = round_delays[min(rnd - 2, len(round_delays) - 1)]
             log.warning(
                 "All %d models failed in round %d. Waiting %.0fs before round %d/%d...",
-                len(models_to_try), rnd - 1, round_delay_s, rnd, rounds,
+                len(models_to_try), rnd - 1, delay_s, rnd, rounds,
             )
-            time.sleep(round_delay_s)
+            time.sleep(delay_s)
 
         remaining = total_budget_s - (time.monotonic() - t_all)
         if remaining < 5:
@@ -632,7 +641,7 @@ def summarize_with_gemini(
             elapsed = time.monotonic() - t_model
         except requests.RequestException as exc:
             elapsed = time.monotonic() - t_model
-            last_exc = RuntimeError(f"Gemini model {model} request failed after {elapsed:.1f}s: {exc}")
+            last_exc = TransientGeminiError(f"Gemini model {model} request failed after {elapsed:.1f}s: {exc}")
             if has_next:
                 log.warning("Model %s failed (%s) after %.1fs. Moving on in 1.5s...", model, type(exc).__name__, elapsed)
                 time.sleep(1.5)
@@ -640,8 +649,9 @@ def summarize_with_gemini(
             raise last_exc from exc
 
         if not resp.ok:
-            last_exc = RuntimeError(f"Gemini model {model} HTTP {resp.status_code} after {elapsed:.1f}s: {resp.text[:300]}")
             retryable = resp.status_code in {408, 429, 500, 502, 503, 504}
+            err_cls = TransientGeminiError if retryable else RuntimeError
+            last_exc = err_cls(f"Gemini model {model} HTTP {resp.status_code} after {elapsed:.1f}s: {resp.text[:300]}")
             if has_next and retryable:
                 log.warning("Model %s returned HTTP %d after %.1fs. Moving on in 1.5s...", model, resp.status_code, elapsed)
                 time.sleep(1.5)
@@ -650,7 +660,7 @@ def summarize_with_gemini(
 
         raw_text = _extract_gemini_output_text(resp.json())
         if not raw_text:
-            last_exc = RuntimeError(f"Gemini model {model} returned an empty response after {elapsed:.1f}s.")
+            last_exc = TransientGeminiError(f"Gemini model {model} returned an empty response after {elapsed:.1f}s.")
             if has_next:
                 log.warning("Model %s returned empty output after %.1fs. Moving on in 1.5s...", model, elapsed)
                 time.sleep(1.5)
@@ -663,6 +673,44 @@ def summarize_with_gemini(
 
     assert last_exc is not None
     raise last_exc
+
+
+def build_fallback_headlines_digest(articles: list[Article], config: dict) -> NewsDigest:
+    """Build a clean headlines-only digest when every AI model is temporarily unavailable."""
+    max_regional = int(config.get("max_regional", 8))
+    max_global = int(config.get("max_global", 4))
+
+    def _pick(pool: list[tuple[int, Article]], limit: int) -> list[tuple[int, Article]]:
+        picked: list[tuple[int, Article]] = []
+        counts: dict[str, int] = {}
+        overflow: list[tuple[int, Article]] = []
+        for idx, art in pool:
+            if counts.get(art.source, 0) < 2:
+                picked.append((idx, art))
+                counts[art.source] = counts.get(art.source, 0) + 1
+                if len(picked) >= limit:
+                    return picked
+            else:
+                overflow.append((idx, art))
+        for item in overflow:
+            if len(picked) >= limit:
+                break
+            picked.append(item)
+        return picked
+
+    reg_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if a.regional_hint]
+    glob_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if not a.regional_hint]
+
+    items: list[DigestItem] = []
+    for idx, _ in _pick(reg_pool, max_regional):
+        items.append(DigestItem(id=idx, category="regional", summary_ar=""))
+    for idx, _ in _pick(glob_pool, max_global):
+        items.append(DigestItem(id=idx, category="global", summary_ar=""))
+
+    return NewsDigest(
+        headline_ar="⚠️ تعذّر التلخيص بالذكاء الاصطناعي مؤقتاً بسبب ضغط الخدمة — إليك أبرز العناوين والروابط:",
+        items=items,
+    )
 
 
 def format_digest_messages(
@@ -715,12 +763,14 @@ def format_digest_messages(
         safe_summary = html.escape(item.summary_ar.strip())
         safe_link = html.escape(art.link, quote=True)
 
-        block = (
-            f"<b>{num}. {safe_title}</b>\n"
-            f"🏷 <i>{safe_source}</i>\n"
-            f"{safe_summary}\n"
-            f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>"
-        )
+        block_lines = [
+            f"<b>{num}. {safe_title}</b>",
+            f"🏷 <i>{safe_source}</i>",
+        ]
+        if safe_summary:
+            block_lines.append(safe_summary)
+        block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
+        block = "\n".join(block_lines)
         if item.category == "regional":
             regional_blocks.append((block, art))
         else:
@@ -896,11 +946,24 @@ def main() -> int:
         hours=int(config.get("recent_dedup_hours", 36)),
         limit=int(config.get("recent_dedup_limit", 20)),
     )
-    digest, used_model, gemini_elapsed = summarize_with_gemini(
-        articles,
-        config,
-        recent_sent_titles=recent_titles,
-    )
+    run_status = "ok"
+    try:
+        digest, used_model, gemini_elapsed = summarize_with_gemini(
+            articles,
+            config,
+            recent_sent_titles=recent_titles,
+        )
+    except TransientGeminiError as exc:
+        if not config.get("headlines_fallback_on_transient", True):
+            raise
+        log.warning(
+            "All AI models temporarily unavailable (%s). Falling back to headlines-only digest.",
+            exc,
+        )
+        digest = build_fallback_headlines_digest(articles, config)
+        used_model = "headlines-only-fallback"
+        gemini_elapsed = 0.0
+        run_status = "degraded-headlines-only"
     chunks, selected = format_digest_messages(
         digest,
         articles,
@@ -920,7 +983,8 @@ def main() -> int:
         log.info("Completed Telegram delivery: %d/%d chunks sent, %d articles saved to state/seen.json.", sent_parts, len(chunks), saved_articles)
 
     log.info(
-        "RUN SUMMARY | status=ok | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        run_status,
         "dry-run" if args.dry_run else "live",
         fetch_stats.ok_feeds,
         fetch_stats.total_feeds,
