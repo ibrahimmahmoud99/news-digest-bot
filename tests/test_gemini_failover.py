@@ -79,9 +79,62 @@ class GeminiFailoverTest(unittest.TestCase):
 
     def test_non_retryable_error_fails_fast(self) -> None:
         with mock.patch.object(bot.requests, "post", side_effect=[_resp(403)]) as post:
-            with self.assertRaisesRegex(RuntimeError, "model-a HTTP 403"):
+            with self.assertRaisesRegex(RuntimeError, "model-a HTTP 403") as ctx:
                 bot.summarize_with_gemini(self.articles, CONFIG)
+        self.assertNotIsInstance(ctx.exception, bot.TransientGeminiError)
         self.assertEqual(post.call_count, 1)
+
+    def test_transient_outage_raises_transient_error_and_progressive_delays(self) -> None:
+        cfg = {
+            "model": "model-a",
+            "fallback_models": ["model-b"],
+            "gemini_rounds": 3,
+            "gemini_round_delays_s": [20, 45],
+            "gemini_total_budget_s": 360,
+        }
+        with mock.patch.object(bot.requests, "post", side_effect=[_resp(503)] * 6) as post:
+            with self.assertRaises(bot.TransientGeminiError):
+                bot.summarize_with_gemini(self.articles, cfg)
+        self.assertEqual(post.call_count, 6)
+        self.assertIn(mock.call(20.0), self.sleep_mock.call_args_list)
+        self.assertIn(mock.call(45.0), self.sleep_mock.call_args_list)
+
+    def test_fallback_headlines_digest_formats_cleanly_without_summaries(self) -> None:
+        arts = [
+            bot.Article(
+                key=bot.title_key(f"Reg {i}"),
+                title=f"Regional Headline {i}",
+                source=f"Src{i % 3}",
+                link=f"https://example.com/r/{i}",
+                snippet="",
+                published=datetime.now(timezone.utc),
+                is_direct_link=True,
+                regional_hint=True,
+            )
+            for i in range(5)
+        ] + [
+            bot.Article(
+                key=bot.title_key(f"Glb {i}"),
+                title=f"Global Headline {i}",
+                source=f"G{i}",
+                link=f"https://example.com/g/{i}",
+                snippet="",
+                published=datetime.now(timezone.utc),
+                is_direct_link=True,
+                regional_hint=False,
+            )
+            for i in range(3)
+        ]
+        digest = bot.build_fallback_headlines_digest(arts, {"max_regional": 3, "max_global": 2})
+        self.assertIn("تعذّر التلخيص", digest.headline_ar)
+        self.assertEqual(len(digest.items), 5)
+        self.assertEqual(sum(1 for x in digest.items if x.category == "regional"), 3)
+        self.assertEqual(sum(1 for x in digest.items if x.category == "global"), 2)
+
+        chunks, selected = bot.format_digest_messages(digest, arts, tz_offset_hours=3)
+        self.assertEqual(len(selected), 5)
+        self.assertIn("Regional Headline 0", chunks[0][0])
+        self.assertNotIn("\n\n🔗", chunks[0][0])
 
 
 if __name__ == "__main__":
