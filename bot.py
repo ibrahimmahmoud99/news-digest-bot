@@ -27,6 +27,7 @@ CONFIG_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "state" / "seen.json"
 FEED_HEALTH_PATH = BASE_DIR / "state" / "feed_health.json"
 RUN_HISTORY_PATH = BASE_DIR / "state" / "run_history.json"
+SOURCE_METRICS_PATH = BASE_DIR / "state" / "source_metrics.json"
 ENV_PATH = BASE_DIR / ".env"
 
 TELEGRAM_MAX_LEN = 3900
@@ -172,6 +173,22 @@ class NewsDigest(BaseModel):
     items: list[DigestItem] = Field(
         description="Selected top stories, regional first, then global."
     )
+
+
+class DigestReview(BaseModel):
+    overall_score: int = Field(ge=1, le=10, description="Overall editorial quality score (1-10).")
+    top_stories_coverage: int = Field(ge=1, le=10, description="1-10: Are the day's most important stories covered?")
+    no_fluff: int = Field(ge=1, le=10, description="1-10: Is the briefing free of trivial or low-value stories?")
+    ordering_logic: int = Field(ge=1, le=10, description="1-10: Is the ordering and Top Story choice logical?")
+    summary_clarity: int = Field(ge=1, le=10, description="1-10: Is every Arabic summary self-contained and clear without clicking the article?")
+    regional_balance: int = Field(ge=1, le=10, description="1-10: Is there good balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global news?")
+    global_relevance_ar: int = Field(ge=1, le=10, description="1-10: Are the selected global stories genuinely relevant to an Arab reader?")
+    strengths_ar: list[str] = Field(default_factory=list, description="Up to 2 brief Arabic bullets on what worked well.")
+    missed_stories_ar: list[str] = Field(
+        default_factory=list,
+        description="Up to 2 high-impact SKIPPED candidate stories that should have been included (empty list if none were missed).",
+    )
+    improvements_ar: list[str] = Field(default_factory=list, description="Up to 3 concise, actionable Arabic bullets on specific weaknesses or stories to improve.")
 
 
 def load_dotenv_if_present() -> None:
@@ -332,10 +349,13 @@ class FetchStats:
     empty_feeds: list[str]
     elapsed_s: float
     feed_outcomes: dict[str, tuple[str, str, str]] = None  # type: ignore[assignment]
+    source_fetch_stats: dict[str, dict[str, int]] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         if self.feed_outcomes is None:
             self.feed_outcomes = {}
+        if self.source_fetch_stats is None:
+            self.source_fetch_stats = {}
 
 
 # Google News throttles bursts from a single IP, so cap concurrent requests to it
@@ -619,13 +639,28 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
     failed_feeds: list[str] = []
     empty_feeds: list[str] = []
     feed_outcomes: dict[str, tuple[str, str, str]] = {}
+    source_fetch_stats: dict[str, dict[str, int]] = {}
     ok_feeds = 0
+
+    def _src_bucket(name: str) -> dict[str, int]:
+        return source_fetch_stats.setdefault(
+            name,
+            {
+                "feeds_total": 0,
+                "feeds_ok": 0,
+                "raw_recent": 0,
+                "dup_seen": 0,
+                "dup_in_run": 0,
+            },
+        )
 
     for res in results:
         configured_name = res.source_name
         infer_source = res.infer_source
         is_gnews = res.is_gnews
         label = f"{configured_name} ({'Google News' if is_gnews else 'RSS'})"
+        if not infer_source:
+            _src_bucket(configured_name)["feeds_total"] += 1
 
         if res.error is not None:
             log.warning("Failed to fetch feed %s: %s", label, res.error)
@@ -634,6 +669,8 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             continue
 
         ok_feeds += 1
+        if not infer_source:
+            _src_bucket(configured_name)["feeds_ok"] += 1
         if not res.entries:
             log.warning("Feed returned 0 entries: %s", label)
             empty_feeds.append(label)
@@ -660,8 +697,12 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             if published < cutoff:
                 continue
 
+            sb = _src_bucket(source_name)
+            sb["raw_recent"] += 1
+
             key = title_key(title)
             if key in seen:
+                sb["dup_seen"] += 1
                 continue
 
             snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
@@ -686,6 +727,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             if existing is None:
                 by_key[key] = candidate
             else:
+                sb["dup_in_run"] += 1
                 # Prefer direct official RSS link or richer snippet.
                 cand_score = (candidate.is_direct_link, len(candidate.snippet))
                 exist_score = (existing.is_direct_link, len(existing.snippet))
@@ -700,6 +742,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         empty_feeds=empty_feeds,
         elapsed_s=time.monotonic() - t0,
         feed_outcomes=feed_outcomes,
+        source_fetch_stats=source_fetch_stats,
     )
     return selected_candidates, stats
 
@@ -775,7 +818,7 @@ def summarize_with_gemini(
         f"Regional focus: {regional_focus}.\n"
         f"{watch_rules}"
         "Rules:\n"
-        f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories.\n"
+        f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories (prioritize global stories with clear economic, energy, tech, or geopolitical relevance for an Arab reader).\n"
         "2. NEWS SCORING (IMPORTANCE OVER BUZZ): Assign each selected item an `importance_score` (1-10) based strictly on real-world political, diplomatic, security, or economic consequence — NOT buzz, recency, or how many outlets repeated it. "
         "A high-impact exclusive or substantive policy report from ONE strong outlet MUST outrank a low-impact viral story covered by 5 outlets.\n"
         "3. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event (same actors + same specific meeting/incident/decision + same timeframe), merge them into ONE item:\n"
@@ -1362,6 +1405,252 @@ def save_run_history(history: list[dict], limit: int = 60) -> None:
     tmp_path.replace(RUN_HISTORY_PATH)
 
 
+def load_source_metrics() -> dict[str, dict]:
+    if not SOURCE_METRICS_PATH.exists():
+        return {}
+    try:
+        data = json.loads(SOURCE_METRICS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        log.warning("state/source_metrics.json was invalid JSON; starting fresh.")
+        return {}
+
+
+def save_source_metrics(metrics: dict[str, dict]) -> None:
+    SOURCE_METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = SOURCE_METRICS_PATH.with_suffix(".json.tmp")
+    tmp_path.write_text(
+        json.dumps(metrics, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    tmp_path.replace(SOURCE_METRICS_PATH)
+
+
+def update_source_metrics(
+    metrics: dict[str, dict],
+    fetch_stats: FetchStats,
+    articles: list[Article],
+    digest: NewsDigest | None = None,
+    now_iso: str | None = None,
+) -> dict[str, dict]:
+    ts = now_iso or datetime.now(timezone.utc).isoformat()
+    updated: dict[str, dict] = {
+        src: dict(entry) for src, entry in metrics.items() if isinstance(entry, dict)
+    }
+
+    def _entry(src: str) -> dict:
+        return updated.setdefault(
+            src,
+            {
+                "runs": 0,
+                "feeds_total": 0,
+                "feeds_ok": 0,
+                "raw_recent": 0,
+                "dup_count": 0,
+                "candidates": 0,
+                "candidates_with_snippet": 0,
+                "quality_score_sum": 0.0,
+                "selected_primary": 0,
+                "selected_merged": 0,
+                "high_impact_selected": 0,
+                "importance_score_sum": 0,
+                "last_seen_ts": ts,
+            },
+        )
+
+    touched_sources: set[str] = set()
+    for src, sfs in fetch_stats.source_fetch_stats.items():
+        e = _entry(src)
+        e["feeds_total"] = int(e.get("feeds_total", 0)) + int(sfs.get("feeds_total", 0))
+        e["feeds_ok"] = int(e.get("feeds_ok", 0)) + int(sfs.get("feeds_ok", 0))
+        e["raw_recent"] = int(e.get("raw_recent", 0)) + int(sfs.get("raw_recent", 0))
+        e["dup_count"] = int(e.get("dup_count", 0)) + int(sfs.get("dup_seen", 0)) + int(sfs.get("dup_in_run", 0))
+        e["last_seen_ts"] = ts
+        touched_sources.add(src)
+
+    for art in articles:
+        e = _entry(art.source)
+        e["candidates"] = int(e.get("candidates", 0)) + 1
+        if art.snippet:
+            e["candidates_with_snippet"] = int(e.get("candidates_with_snippet", 0)) + 1
+        e["quality_score_sum"] = round(float(e.get("quality_score_sum", 0.0)) + float(art.quality_score), 1)
+        e["last_seen_ts"] = ts
+        touched_sources.add(art.source)
+
+    if digest is not None:
+        used_ids: set[int] = set()
+        for item in digest.items:
+            if item.story_type == "background":
+                continue
+            if item.id in used_ids or not (1 <= item.id <= len(articles)):
+                continue
+            used_ids.add(item.id)
+            art = articles[item.id - 1]
+            e = _entry(art.source)
+            e["selected_primary"] = int(e.get("selected_primary", 0)) + 1
+            e["importance_score_sum"] = int(e.get("importance_score_sum", 0)) + int(item.importance_score)
+            if item.importance_score >= 7:
+                e["high_impact_selected"] = int(e.get("high_impact_selected", 0)) + 1
+            touched_sources.add(art.source)
+
+            seen_rel_outlets = {art.source.lower()}
+            for rid in item.related_ids:
+                if rid == item.id or not (1 <= rid <= len(articles)):
+                    continue
+                rel_art = articles[rid - 1]
+                if rel_art.source.lower() in seen_rel_outlets:
+                    continue
+                seen_rel_outlets.add(rel_art.source.lower())
+                re_entry = _entry(rel_art.source)
+                re_entry["selected_merged"] = int(re_entry.get("selected_merged", 0)) + 1
+                touched_sources.add(rel_art.source)
+
+    for src in touched_sources:
+        e = updated[src]
+        e["runs"] = int(e.get("runs", 0)) + 1
+        ft = int(e.get("feeds_total", 0))
+        fo = int(e.get("feeds_ok", 0))
+        rr = int(e.get("raw_recent", 0))
+        dc = int(e.get("dup_count", 0))
+        cands = int(e.get("candidates", 0))
+        snips = int(e.get("candidates_with_snippet", 0))
+        sel_p = int(e.get("selected_primary", 0))
+        sel_m = int(e.get("selected_merged", 0))
+        e["fetch_success_rate"] = round(100.0 * fo / ft, 1) if ft > 0 else 100.0
+        e["duplicate_rate"] = round(100.0 * dc / rr, 1) if rr > 0 else 0.0
+        e["snippet_rate"] = round(100.0 * snips / cands, 1) if cands > 0 else 0.0
+        e["selection_rate"] = round(100.0 * (sel_p + sel_m) / cands, 1) if cands > 0 else 0.0
+        e["avg_quality_score"] = round(float(e.get("quality_score_sum", 0.0)) / cands, 1) if cands > 0 else 0.0
+        e["avg_importance_score"] = round(int(e.get("importance_score_sum", 0)) / sel_p, 1) if sel_p > 0 else 0.0
+
+    return updated
+
+
+def review_digest_with_ai(
+    digest_text: str,
+    config: dict,
+    *,
+    articles: list[Article] | None = None,
+    selected_ids: set[int] | None = None,
+) -> tuple[DigestReview, str, float] | None:
+    """Independent, non-blocking AI editorial critic evaluating the final briefing against available candidates and stats."""
+    if not config.get("ai_editorial_review", True):
+        return None
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key or not digest_text.strip():
+        return None
+
+    raw_models = [
+        config.get("model", "gemini-3.5-flash-lite"),
+        *config.get("fallback_models", ["gemini-3.6-flash"]),
+    ]
+    models_to_try = list(dict.fromkeys(m for m in raw_models if m))[:2]
+    headers = {
+        "x-goog-api-key": api_key,
+        "Content-Type": "application/json",
+    }
+    response_format = {
+        "type": "text",
+        "mime_type": "application/json",
+        "schema": DigestReview.model_json_schema(),
+    }
+    system_instruction = (
+        "You are an independent senior Arabic newsroom editor auditing a daily Telegram news briefing.\n"
+        "You are given THREE inputs: (1) the final sent briefing, (2) the candidate pool showing [SELECTED] vs [SKIPPED] stories, "
+        "and (3) regional/watch-file and source distribution statistics.\n"
+        "Be honest, evidence-based, and strict — do NOT flatter the briefing. Compare what was sent against what was SKIPPED.\n"
+        "Evaluate it on 6 criteria (1-10 each):\n"
+        "1. top_stories_coverage: Did we cover the day's most consequential events from the candidate pool, or did we miss major SKIPPED stories?\n"
+        "2. no_fluff: Are trivial, social, or low-value stories avoided?\n"
+        "3. ordering_logic: Is the Top Story choice and ordering logical?\n"
+        "4. summary_clarity: Is every Arabic summary clear and self-contained without opening the article?\n"
+        "5. regional_balance: Given what was available in the candidate pool, is there healthy balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global news?\n"
+        "6. global_relevance_ar: Are the global stories genuinely relevant or impactful for an Arab reader?\n"
+        "List up to 2 high-impact SKIPPED stories in `missed_stories_ar` if any major story was missed, plus up to 2 strengths and up to 3 concrete improvements."
+    )
+
+    sel_set = selected_ids or set()
+    stats_block = ""
+    candidates_block = ""
+    if articles:
+        reg_avail = sum(1 for a in articles if a.regional_hint)
+        glob_avail = len(articles) - reg_avail
+        wf_avail: dict[str, int] = {}
+        wf_sel: dict[str, int] = {}
+        src_avail: dict[str, int] = {}
+        src_sel: dict[str, int] = {}
+        for idx, art in enumerate(articles, start=1):
+            is_sel = idx in sel_set
+            src_avail[art.source] = src_avail.get(art.source, 0) + 1
+            if is_sel:
+                src_sel[art.source] = src_sel.get(art.source, 0) + 1
+            for wf in art.watch_files:
+                wf_avail[wf] = wf_avail.get(wf, 0) + 1
+                if is_sel:
+                    wf_sel[wf] = wf_sel.get(wf, 0) + 1
+
+        wf_summary = ", ".join(f"{k}: {wf_sel.get(k, 0)}/{v}" for k, v in wf_avail.items()) or "none"
+        src_summary = ", ".join(
+            f"{s}: {src_sel.get(s, 0)}/{c}"
+            for s, c in sorted(src_avail.items(), key=lambda kv: (src_sel.get(kv[0], 0), kv[1]), reverse=True)[:14]
+        )
+        stats_block = (
+            "=== INPUT 3: SOURCE & REGIONAL STATS (selected/available) ===\n"
+            f"Pool: {len(articles)} total ({reg_avail} regional, {glob_avail} global), {len(sel_set)} selected/merged.\n"
+            f"Watch files (selected/available): {wf_summary}\n"
+            f"Top sources (selected/available): {src_summary}\n\n"
+        )
+
+        # Show top 80 candidates by quality_score (compact 1-line format) so the critic can spot missed high-impact stories.
+        ranked_cands = sorted(
+            enumerate(articles, start=1),
+            key=lambda pair: (pair[0] in sel_set, pair[1].quality_score),
+            reverse=True,
+        )[:80]
+        cand_lines = []
+        for idx, art in ranked_cands:
+            flag = "SELECTED" if idx in sel_set else "SKIPPED"
+            wf_tag = f" | WF: {', '.join(art.watch_files)}" if art.watch_files else ""
+            cand_lines.append(
+                f"[{idx}] [{flag}] ({art.source} | Score:{int(round(art.quality_score))}{wf_tag}) {art.title}"
+            )
+        candidates_block = "=== INPUT 2: CANDIDATE POOL (top 80) ===\n" + "\n".join(cand_lines) + "\n\n"
+
+    audit_input = (
+        "=== INPUT 1: FINAL SENT BRIEFING ===\n"
+        f"{digest_text[:12000]}\n\n"
+        f"{candidates_block}"
+        f"{stats_block}"
+        "Audit the briefing honestly based on all three inputs."
+    )
+
+    for model in models_to_try:
+        t0 = time.monotonic()
+        body = {
+            "model": model,
+            "system_instruction": system_instruction,
+            "input": audit_input,
+            "store": False,
+            "response_format": response_format,
+        }
+        try:
+            resp = requests.post(INTERACTIONS_URL, headers=headers, json=body, timeout=30)
+            elapsed = time.monotonic() - t0
+            if not resp.ok:
+                log.warning("AI editorial review HTTP %d on %s (non-fatal).", resp.status_code, model)
+                continue
+            raw_text = _extract_gemini_output_text(resp.json())
+            if not raw_text:
+                continue
+            review = DigestReview.model_validate_json(raw_text)
+            log.info("AI editorial review completed via %s in %.1fs (overall=%d/10).", model, elapsed, review.overall_score)
+            return review, model, elapsed
+        except Exception as exc:
+            log.warning("AI editorial review failed on %s (non-fatal): %s", model, exc)
+            continue
+    return None
+
+
 def build_run_record(
     *,
     status: str,
@@ -1374,11 +1663,12 @@ def build_run_record(
     used_model: str,
     gemini_elapsed_s: float,
     total_elapsed_s: float,
+    editorial_review: dict | None = None,
     error: str = "",
     now_iso: str | None = None,
 ) -> dict:
     used_fallback = bool(used_model and used_model != primary_model)
-    return {
+    rec = {
         "ts": now_iso or datetime.now(timezone.utc).isoformat(),
         "status": status,
         "mode": mode,
@@ -1397,6 +1687,9 @@ def build_run_record(
         "total_s": round(total_elapsed_s, 1),
         "error": error[:300],
     }
+    if editorial_review is not None:
+        rec["editorial_review"] = editorial_review
+    return rec
 
 
 def render_github_step_summary(
@@ -1404,6 +1697,7 @@ def render_github_step_summary(
     history: list[dict],
     unhealthy_feeds: list[dict],
     threshold: int = 3,
+    source_metrics: dict[str, dict] | None = None,
 ) -> str:
     status_badges = {
         "ok": "✅ نجح",
@@ -1438,6 +1732,40 @@ def render_github_step_summary(
     if record.get("error"):
         lines.extend(["", f"> **الخطأ:** `{record['error']}`"])
 
+    review = record.get("editorial_review")
+    if isinstance(review, dict):
+        lines.extend([
+            "",
+            f"### 📝 مراجعة الجودة التحريرية (AI Critic: **{review.get('overall_score', '—')}/10**)",
+            "",
+            "| المعيار | الدرجة |",
+            "|---|---|",
+            f"| تغطية أهم أحداث اليوم | {review.get('top_stories_coverage', '—')}/10 |",
+            f"| خلو النشرة من الأخبار التافهة | {review.get('no_fluff', '—')}/10 |",
+            f"| منطقية الترتيب والخبر الأهم | {review.get('ordering_logic', '—')}/10 |",
+            f"| وضوح الملخص بدون الرجوع للمقال | {review.get('summary_clarity', '—')}/10 |",
+            f"| التوازن الجغرافي | {review.get('regional_balance', '—')}/10 |",
+            f"| ملاءمة الأخبار العالمية للقارئ العربي | {review.get('global_relevance_ar', '—')}/10 |",
+        ])
+        strengths = review.get("strengths_ar") or []
+        if strengths:
+            lines.append("")
+            lines.append("**نقاط القوة:**")
+            for s in strengths[:2]:
+                lines.append(f"- {s}")
+        missed = review.get("missed_stories_ar") or []
+        if missed:
+            lines.append("")
+            lines.append("**أخبار مهمة فاتت النشرة:**")
+            for m in missed[:2]:
+                lines.append(f"- {m}")
+        improvements = review.get("improvements_ar") or []
+        if improvements:
+            lines.append("")
+            lines.append("**ملاحظات للتحسين:**")
+            for imp in improvements[:3]:
+                lines.append(f"- {imp}")
+
     if record["failed_feeds"]:
         lines.extend(["", f"**مصادر فشلت في هذا التشغيل:** {', '.join(record['failed_feeds'])}"])
     if unhealthy_feeds:
@@ -1449,13 +1777,39 @@ def render_github_step_summary(
             detail = f"فشل {fails} مرات" if fails >= threshold else f"فارغ {empties} مرات"
             lines.append(f"- **{lbl}**: {detail}")
 
+    if source_metrics:
+        ranked = sorted(
+            source_metrics.items(),
+            key=lambda kv: (
+                int(kv[1].get("selected_primary", 0)) + int(kv[1].get("selected_merged", 0)),
+                int(kv[1].get("high_impact_selected", 0)),
+                float(kv[1].get("avg_quality_score", 0.0)),
+            ),
+            reverse=True,
+        )
+        top_sources = ranked[:8]
+        if top_sources:
+            lines.extend([
+                "",
+                "### 📈 جودة المصادر (تراكمي — أعلى 8 مصادر)",
+                "",
+                "| المصدر | نجاح الجلب | تكرار | نسبة الاختيار | أخبار مهمة | متوسط الجودة |",
+                "|---|---|---|---|---|---|",
+            ])
+            for src_name, sm in top_sources:
+                lines.append(
+                    f"| {src_name} | {sm.get('fetch_success_rate', 0)}% | {sm.get('duplicate_rate', 0)}% "
+                    f"| {sm.get('selection_rate', 0)}% ({sm.get('selected_primary', 0)}+{sm.get('selected_merged', 0)}) "
+                    f"| {sm.get('high_impact_selected', 0)} | {sm.get('avg_quality_score', 0)} |"
+                )
+
     recent = history[-5:]
     if recent:
         lines.extend([
             "",
             "### 📊 آخر التشغيلات",
             "",
-            "| الوقت (UTC) | الحالة | المصادر | الأخبار | النموذج | احتياطي؟ | الزمن |",
+            "| الوقت (UTC) | الحالة | المصادر | الأخبار | النموذج | تقييم AI | الزمن |",
             "|---|---|---|---|---|---|---|",
         ])
         for r in reversed(recent):
@@ -1463,10 +1817,11 @@ def render_github_step_summary(
             st = status_badges.get(str(r.get("status", "")), str(r.get("status", "")))
             feeds = f"{r.get('feeds_ok', 0)}/{r.get('feeds_total', 0)}"
             arts = f"{r.get('candidates', 0)}→{r.get('selected', 0)}"
-            mdl = f"`{r.get('used_model') or '—'}`"
-            fb = "⚠️ نعم" if r.get("used_fallback") else "لا"
+            mdl = f"`{r.get('used_model') or '—'}`" + (" ⚠️" if r.get("used_fallback") else "")
+            rev = r.get("editorial_review")
+            rev_str = f"{rev['overall_score']}/10" if isinstance(rev, dict) and rev.get("overall_score") else "—"
             tot = f"{r.get('total_s', 0)}s"
-            lines.append(f"| {ts_short} | {st} | {feeds} | {arts} | {mdl} | {fb} | {tot} |")
+            lines.append(f"| {ts_short} | {st} | {feeds} | {arts} | {mdl} | {rev_str} | {tot} |")
 
     return "\n".join(lines) + "\n"
 
@@ -1496,6 +1851,7 @@ def main() -> int:
     seen = load_seen(int(config.get("seen_retention_days", 7)))
     feed_health = load_feed_health()
     run_history = load_run_history()
+    source_metrics = load_source_metrics()
     alert_threshold = int(config.get("feed_health_alert_threshold", 3))
     history_limit = int(config.get("run_history_limit", 60))
     primary_model = str(config.get("model", "gemini-3.5-flash-lite"))
@@ -1542,8 +1898,11 @@ def main() -> int:
         selected_count: int = 0,
         used_model: str = "",
         gemini_elapsed: float = 0.0,
+        digest_obj: NewsDigest | None = None,
+        editorial_review: dict | None = None,
         error: str = "",
     ) -> None:
+        updated_metrics = update_source_metrics(source_metrics, fetch_stats, articles, digest=digest_obj)
         record = build_run_record(
             status=status,
             mode=mode,
@@ -1555,14 +1914,22 @@ def main() -> int:
             used_model=used_model,
             gemini_elapsed_s=gemini_elapsed,
             total_elapsed_s=time.monotonic() - t_start,
+            editorial_review=editorial_review,
             error=error,
         )
         history_view = [*run_history, record]
         if not args.dry_run:
             save_feed_health(updated_health)
             save_run_history(history_view, limit=history_limit)
+            save_source_metrics(updated_metrics)
         write_github_step_summary(
-            render_github_step_summary(record, history_view, unhealthy_feeds, threshold=alert_threshold)
+            render_github_step_summary(
+                record,
+                history_view,
+                unhealthy_feeds,
+                threshold=alert_threshold,
+                source_metrics=updated_metrics,
+            )
         )
 
     if not articles:
@@ -1581,6 +1948,8 @@ def main() -> int:
     used_model = ""
     gemini_elapsed = 0.0
     selected: list[Article] = []
+    digest: NewsDigest | None = None
+    chunks: list[tuple[str, list[Article]]] = []
 
     try:
         try:
@@ -1615,7 +1984,7 @@ def main() -> int:
 
         if not selected:
             log.info("Gemini (%s) selected 0 articles; nothing to send.", used_model)
-            _record_and_summarize("no-articles", used_model=used_model, gemini_elapsed=gemini_elapsed)
+            _record_and_summarize("no-articles", used_model=used_model, gemini_elapsed=gemini_elapsed, digest_obj=digest)
             return 0
 
         if args.dry_run:
@@ -1631,19 +2000,49 @@ def main() -> int:
             selected_count=len(selected),
             used_model=used_model,
             gemini_elapsed=gemini_elapsed,
+            digest_obj=digest,
             error=str(exc),
         )
         raise
+
+    # Independent non-blocking AI editorial review (runs AFTER Telegram delivery so it never delays or breaks delivery).
+    editorial_review_dict: dict | None = None
+    if run_status == "ok" and chunks:
+        rendered_text = "\n\n".join(msg for msg, _ in chunks)
+        selected_ids_for_review: set[int] = set()
+        if digest is not None:
+            for item in digest.items:
+                if item.story_type == "background":
+                    continue
+                if 1 <= item.id <= len(articles):
+                    selected_ids_for_review.add(item.id)
+                for rid in item.related_ids:
+                    if 1 <= rid <= len(articles):
+                        selected_ids_for_review.add(rid)
+        rev_res = review_digest_with_ai(
+            rendered_text,
+            config,
+            articles=articles,
+            selected_ids=selected_ids_for_review,
+        )
+        if rev_res is not None:
+            rev_obj, rev_model, _ = rev_res
+            editorial_review_dict = {**rev_obj.model_dump(), "reviewer_model": rev_model}
+            if args.dry_run:
+                print(f"\n===== AI EDITORIAL REVIEW ({rev_obj.overall_score}/10 via {rev_model}) =====")
+                print(json.dumps(editorial_review_dict, indent=2, ensure_ascii=False))
 
     _record_and_summarize(
         run_status,
         selected_count=len(selected),
         used_model=used_model,
         gemini_elapsed=gemini_elapsed,
+        digest_obj=digest,
+        editorial_review=editorial_review_dict,
     )
 
     log.info(
-        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | unhealthy=%d | candidates=%d | selected=%d | model=%s | fallback=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | unhealthy=%d | candidates=%d | selected=%d | model=%s | fallback=%s | review=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
         run_status,
         mode,
         fetch_stats.ok_feeds,
@@ -1655,6 +2054,7 @@ def main() -> int:
         len(selected),
         used_model,
         used_model != primary_model,
+        f"{editorial_review_dict['overall_score']}/10" if editorial_review_dict else "none",
         fetch_stats.elapsed_s,
         gemini_elapsed,
         time.monotonic() - t_start,
