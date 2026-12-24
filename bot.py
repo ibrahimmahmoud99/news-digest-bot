@@ -104,6 +104,14 @@ class DigestItem(BaseModel):
             "security, or economic consequence — NOT buzz or frequency across outlets."
         ),
     )
+    story_type: Literal["new_development", "follow_up", "analysis", "background"] = Field(
+        default="new_development",
+        description=(
+            "Editorial classification: 'new_development' (new event/decision/statement), "
+            "'follow_up' (important new details or reactions to an ongoing story), "
+            "'analysis' (substantive interpretation), or 'background' (contextual explainer — exclude from daily briefing)."
+        ),
+    )
     watch_file: str = Field(
         default="",
         description=(
@@ -440,6 +448,10 @@ LOW_QUALITY_PATTERN = re.compile(
     r"(?:live-blog|liveblog|in photos:|photo gallery|opinion:|editorial:|podcast:|horoscope|crossword)",
     re.IGNORECASE,
 )
+BACKGROUND_EXPLAINER_PATTERN = re.compile(
+    r"(?:\bwhat we know\b|\bexplainer\b|\bq&a\b|\btimeline\b|\bwho is\b|\bwhat to know\b|\beverything you need to know\b)",
+    re.IGNORECASE,
+)
 TIER_1_SOURCES = {
     "Reuters", "AP News", "AFP", "Financial Times", "WSJ", "Washington Post",
     "BBC", "The Guardian", "Al-Monitor", "Mada Masr", "The National", "Al Jazeera",
@@ -487,9 +499,11 @@ def compute_article_score(
     window = max(1.0, lookback_hours)
     score += max(0.0, 10.0 * (1.0 - min(age_hours, window) / window))
 
-    # 6. Penalize noisy live-blog micro-blurbs, photo galleries, and minor opinion pieces
+    # 6. Penalize noisy live-blog micro-blurbs, photo galleries, minor opinion, and generic explainers
     if LOW_QUALITY_PATTERN.search(art.link) or LOW_QUALITY_PATTERN.search(art.title):
         score -= 15.0
+    if BACKGROUND_EXPLAINER_PATTERN.search(art.title):
+        score -= 8.0
 
     return round(max(0.0, min(100.0, score)), 1)
 
@@ -765,19 +779,24 @@ def summarize_with_gemini(
         "A high-impact exclusive or substantive policy report from ONE strong outlet MUST outrank a low-impact viral story covered by 5 outlets.\n"
         "3. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event (same actors + same specific meeting/incident/decision + same timeframe), merge them into ONE item:\n"
         "   - Use the richest article as `id` and list the other candidate IDs from DIFFERENT outlets covering that exact event in `related_ids`.\n"
-        "   - Write a unified `summary_ar` and add concise 1-line Arabic bullets in `source_additions_ar` stating what each distinct outlet uniquely added (e.g. 'Reuters: أضافت تفاصيل عن...'), strictly grounded in their provided snippets.\n"
+        "   - Write a unified `summary_ar` and add concise 1-line Arabic bullets in `source_additions_ar` stating what each distinct outlet uniquely added (e.g. 'Reuters: أضافت تفاصيل عن...'), strictly grounded in their provided snippets. ONLY mention outlet names that match the EXACT outlet names of the IDs in `related_ids` (never mention any outlet not listed in `related_ids`).\n"
         "   - CRITICAL: NEVER merge two articles merely because they share keywords, countries, or a general topic. Only merge when they clearly report the exact same specific event.\n"
-        "4. STRICT SOURCE DIVERSITY: NEVER pick more than 2 primary stories (`id`) from the same outlet across the entire briefing. "
+        "4. NEWS TYPE CLASSIFICATION (`story_type`): Classify every selected item accurately:\n"
+        "   - `new_development`: A genuinely new event, decision, official statement, or breaking incident.\n"
+        "   - `follow_up`: Important new details, official reactions, or a meaningful new phase of an ongoing story (keep if it adds real new facts beyond recent briefings).\n"
+        "   - `analysis`: Substantive interpretation or deep reading — include ONLY if it adds distinct value and does NOT merely repeat an already-covered announcement.\n"
+        "   - `background`: Contextual explainers ('What we know', recaps, history) — DO NOT select background articles for the daily briefing.\n"
+        "5. STRICT SOURCE DIVERSITY: NEVER pick more than 2 primary stories (`id`) from the same outlet across the entire briefing. "
         "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
         "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
-        "5. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "6. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
-        "7. Identify the single highest-impact story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
-        "8. STRICT GROUNDING: Base every summary, bullet, `source_additions_ar`, and `why_it_matters_ar` ONLY on the provided titles and snippets. "
+        "6. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
+        "7. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
+        "8. Identify the single highest-impact story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
+        "9. STRICT GROUNDING: Base every summary, bullet, `source_additions_ar`, and `why_it_matters_ar` ONLY on the provided titles and snippets. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "9. Order the returned items with all 'regional' items first (grouped by watch_file order, highest `importance_score` first), followed by 'global' items.\n"
-        "10. Only reference numeric IDs that exist in the input list."
+        "10. Order the returned items with all 'regional' items first (grouped by watch_file order, highest `importance_score` first), followed by 'global' items.\n"
+        "11. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
@@ -973,11 +992,19 @@ def format_digest_messages(
             header_parts.append(f"• {html.escape(bullet)}")
     header = "\n".join(header_parts)
 
+    STORY_TYPE_LABELS = {
+        "new_development": "🆕 تطور جديد",
+        "follow_up": "🔄 متابعة",
+        "analysis": "🔎 تحليل",
+    }
+
     valid_items: list[tuple[DigestItem, Article]] = []
     used_ids: set[int] = set()
     selected_articles: list[Article] = []
 
     for item in digest.items:
+        if item.story_type == "background":
+            continue
         if item.id in used_ids or not (1 <= item.id <= len(articles)):
             continue
         used_ids.add(item.id)
@@ -1043,7 +1070,12 @@ def format_digest_messages(
             source_part = f"🏷 <i>{safe_source}</i> + <b>{extra_lbl}</b>"
         else:
             source_part = f"🏷 <i>{safe_source}</i>"
-        meta_line = f"{source_part} · <b>[{safe_tag}]</b>" if safe_tag else source_part
+        meta_parts = [source_part]
+        if safe_tag:
+            meta_parts.append(f"<b>[{safe_tag}]</b>")
+        if safe_summary and item.story_type in STORY_TYPE_LABELS:
+            meta_parts.append(STORY_TYPE_LABELS[item.story_type])
+        meta_line = " · ".join(meta_parts)
 
         block_lines = [title_line, meta_line]
         if safe_summary:

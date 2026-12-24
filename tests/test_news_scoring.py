@@ -120,6 +120,37 @@ class NewsScoringAndEventMergeTest(unittest.TestCase):
         self.assertIn(">Reuters</a>", chunk_text)
         self.assertIn(">The National</a>", chunk_text)
 
+    def test_story_type_excludes_background_and_renders_badges(self) -> None:
+        arts = [
+            _art(1, title="New ceasefire deal announced", source="Reuters", regional=True),
+            _art(2, title="Minister clarifies ceasefire timeline", source="BBC", regional=True),
+            _art(3, title="Analysis: What the ceasefire means for regional energy", source="Financial Times", regional=True),
+            _art(4, title="Explainer: What we know about the conflict history", source="Al Jazeera", regional=True),
+        ]
+        digest = bot.NewsDigest(
+            headline_ar="نشرة التطورات",
+            items=[
+                bot.DigestItem(id=1, category="regional", story_type="new_development", summary_ar="إعلان اتفاق جديد."),
+                bot.DigestItem(id=2, category="regional", story_type="follow_up", summary_ar="تصريح جديد حول الاتفاق."),
+                bot.DigestItem(id=3, category="regional", story_type="analysis", summary_ar="قراءة معمقة للاتفاق."),
+                bot.DigestItem(id=4, category="regional", story_type="background", summary_ar="خلفية تاريخية."),
+            ],
+        )
+        chunks, selected = bot.format_digest_messages(digest, arts, tz_offset_hours=3)
+        self.assertEqual(len(selected), 3)
+        text = chunks[0][0]
+        self.assertIn("🆕 تطور جديد", text)
+        self.assertIn("🔄 متابعة", text)
+        self.assertIn("🔎 تحليل", text)
+        self.assertNotIn("Explainer: What we know", text)
+
+        # Explainer title should receive lower quality score than breaking news
+        now = datetime.now(timezone.utc)
+        self.assertGreater(
+            bot.compute_article_score(arts[0], now=now),
+            bot.compute_article_score(arts[3], now=now),
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
