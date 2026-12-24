@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "state" / "seen.json"
+FEED_HEALTH_PATH = BASE_DIR / "state" / "feed_health.json"
 ENV_PATH = BASE_DIR / ".env"
 
 TELEGRAM_MAX_LEN = 3900
@@ -91,17 +92,40 @@ class DigestItem(BaseModel):
     category: Literal["regional", "global"] = Field(
         description="'regional' for Middle East & Arab world news; 'global' for major world news."
     )
+    tag_ar: str = Field(
+        default="",
+        description=(
+            "Short 1-2 word Arabic topic/region tag for quick scanning "
+            "(e.g. 'مصر', 'غزة', 'المشرق', 'الخليج', 'إيران', 'اقتصاد', 'دبلوماسية', 'دولي')."
+        ),
+    )
     summary_ar: str = Field(
         description=(
             "Concise, objective summary in clear Modern Standard Arabic (2-3 sentences max) "
             "based strictly on the provided title and snippet. Do not invent facts."
         )
     )
+    why_it_matters_ar: str = Field(
+        default="",
+        description=(
+            "ONLY for the single top story (matching top_story_id): 1 brief Arabic sentence "
+            "explaining why it matters or its key impact, strictly grounded in the provided facts. "
+            "Leave empty string for all other items."
+        ),
+    )
 
 
 class NewsDigest(BaseModel):
     headline_ar: str = Field(
         description="A single concise Arabic sentence capturing the main theme of this briefing."
+    )
+    quick_take_ar: list[str] = Field(
+        default_factory=list,
+        description="Up to 3 ultra-brief Arabic bullet lines (max 12 words each) for a 15-second scan of the top developments.",
+    )
+    top_story_id: int | None = Field(
+        default=None,
+        description="Numeric ID of the single most important story among the selected items.",
     )
     items: list[DigestItem] = Field(
         description="Selected top stories, regional first, then global."
@@ -265,6 +289,11 @@ class FetchStats:
     failed_feeds: list[str]
     empty_feeds: list[str]
     elapsed_s: float
+    feed_outcomes: dict[str, tuple[str, str, str]] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.feed_outcomes is None:
+            self.feed_outcomes = {}
 
 
 # Google News throttles bursts from a single IP, so cap concurrent requests to it
@@ -322,6 +351,24 @@ def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) 
     )
 
 
+def extract_snippet(entry: dict, title: str, is_gnews: bool, max_snippet_chars: int = 900) -> str:
+    raw = entry.get("summary") or entry.get("description") or ""
+    if not raw:
+        content_list = entry.get("content")
+        if isinstance(content_list, list):
+            for item in content_list:
+                if isinstance(item, dict) and item.get("value"):
+                    raw = str(item["value"])
+                    break
+    snippet = clean_html(str(raw))
+    # Google News descriptions typically just repeat the title and outlet name.
+    if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
+        snippet = ""
+    if len(snippet) > max_snippet_chars:
+        snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+    return snippet
+
+
 def compile_regional_pattern(keywords: list[str]) -> re.Pattern[str] | None:
     cleaned = [kw.strip() for kw in keywords if kw and kw.strip()]
     if not cleaned:
@@ -338,8 +385,13 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
     reg_quota = int(config.get("max_regional_candidates", 90))
     glob_quota = int(config.get("max_global_candidates", 50))
 
-    regional_all = sorted((a for a in articles if a.regional_hint), key=lambda a: a.published, reverse=True)
-    global_all = sorted((a for a in articles if not a.regional_hint), key=lambda a: a.published, reverse=True)
+    # Within the lookback window, prefer articles with real snippets and direct links so
+    # headline-only Google News stubs do not crowd out rich direct-RSS items from the same outlet.
+    def _rank_key(a: Article) -> tuple[bool, bool, datetime]:
+        return (bool(a.snippet), a.is_direct_link, a.published)
+
+    regional_all = sorted((a for a in articles if a.regional_hint), key=_rank_key, reverse=True)
+    global_all = sorted((a for a in articles if not a.regional_hint), key=_rank_key, reverse=True)
 
     counts: dict[str, int] = {}
 
@@ -406,6 +458,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
     by_key: dict[str, Article] = {}
     failed_feeds: list[str] = []
     empty_feeds: list[str] = []
+    feed_outcomes: dict[str, tuple[str, str, str]] = {}
     ok_feeds = 0
 
     for res in results:
@@ -417,14 +470,17 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         if res.error is not None:
             log.warning("Failed to fetch feed %s: %s", label, res.error)
             failed_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "failed", res.error[:200])
             continue
 
         ok_feeds += 1
         if not res.entries:
             log.warning("Feed returned 0 entries: %s", label)
             empty_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "empty", "")
             continue
 
+        feed_outcomes[res.feed_url] = (label, "ok", "")
         log.info("Fetched %d entries from %s", len(res.entries), label)
 
         for entry in res.entries:
@@ -448,12 +504,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             if key in seen:
                 continue
 
-            snippet = clean_html(entry.get("summary") or entry.get("description") or "")
-            # Google News descriptions typically just repeat the title and outlet name.
-            if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
-                snippet = ""
-            if len(snippet) > max_snippet_chars:
-                snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+            snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
 
             haystack = f"{title} {snippet}"
             regional_hint = bool(regional_re and regional_re.search(haystack))
@@ -486,6 +537,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         failed_feeds=failed_feeds,
         empty_feeds=empty_feeds,
         elapsed_s=time.monotonic() - t0,
+        feed_outcomes=feed_outcomes,
     )
     return selected_candidates, stats
 
@@ -546,12 +598,13 @@ def summarize_with_gemini(
         "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
         "3. Source diversity: avoid picking more than 2 stories from the same outlet unless necessary, and highlight significant Egypt & Levant developments alongside wider regional news.\n"
         "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
-        "6. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
+        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'مصر', 'غزة', 'المشرق', 'الخليج', 'إيران', 'اقتصاد', 'دبلوماسية', 'دولي').\n"
+        "6. Identify the single most consequential story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
+        "7. STRICT GROUNDING: Base every summary, bullet, and `why_it_matters_ar` ONLY on the provided title and snippet. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "7. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
-        "8. Only reference numeric IDs that exist in the input list."
+        "8. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
+        "9. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
@@ -730,26 +783,64 @@ def format_digest_messages(
         period = "نشرة المساء"
     date_str = now_local.strftime("%Y-%m-%d | %I:%M %p")
 
-    header = (
-        f"📰 <b>{period} — أهم التقارير</b>\n"
-        f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})\n\n"
-        f"<i>{html.escape(digest.headline_ar.strip())}</i>"
-    )
+    header_parts = [
+        f"📰 <b>{period} — أهم التقارير</b>",
+        f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})",
+        "",
+        f"<i>{html.escape(digest.headline_ar.strip())}</i>",
+    ]
+    quick_bullets = [b.strip().lstrip("•- ").strip() for b in digest.quick_take_ar if b and b.strip()][:3]
+    if quick_bullets:
+        header_parts.append("")
+        header_parts.append("⚡ <b>في 15 ثانية:</b>")
+        for bullet in quick_bullets:
+            header_parts.append(f"• {html.escape(bullet)}")
+    header = "\n".join(header_parts)
 
+    top_story_block: tuple[str, Article] | None = None
     regional_blocks: list[tuple[str, Article]] = []
     global_blocks: list[tuple[str, Article]] = []
     used_ids: set[int] = set()
     selected_articles: list[Article] = []
 
-    reg_num = 1
-    glob_num = 1
-
+    valid_items: list[tuple[DigestItem, Article]] = []
     for item in digest.items:
         if item.id in used_ids or not (1 <= item.id <= len(articles)):
             continue
         used_ids.add(item.id)
         art = articles[item.id - 1]
+        valid_items.append((item, art))
         selected_articles.append(art)
+
+    top_id = digest.top_story_id
+    has_valid_top = top_id is not None and any(item.id == top_id for item, _ in valid_items)
+
+    reg_num = 1
+    glob_num = 1
+
+    for item, art in valid_items:
+        is_top = has_valid_top and item.id == top_id
+        safe_title = html.escape(art.title)
+        safe_source = html.escape(art.source)
+        safe_tag = html.escape(item.tag_ar.strip())
+        safe_summary = html.escape(item.summary_ar.strip())
+        safe_why = html.escape(item.why_it_matters_ar.strip())
+        safe_link = html.escape(art.link, quote=True)
+
+        meta_line = f"🏷 <i>{safe_source}</i> · <b>[{safe_tag}]</b>" if safe_tag else f"🏷 <i>{safe_source}</i>"
+
+        if is_top:
+            block_lines = [
+                f"<b>{safe_title}</b>",
+                meta_line,
+            ]
+            if safe_summary:
+                block_lines.append(safe_summary)
+            if safe_why:
+                block_lines.append(f"💡 <b>لماذا يهم؟</b> {safe_why}")
+            block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
+            top_story_block = ("\n".join(block_lines), art)
+            continue
 
         if item.category == "regional":
             num = reg_num
@@ -758,14 +849,9 @@ def format_digest_messages(
             num = glob_num
             glob_num += 1
 
-        safe_title = html.escape(art.title)
-        safe_source = html.escape(art.source)
-        safe_summary = html.escape(item.summary_ar.strip())
-        safe_link = html.escape(art.link, quote=True)
-
         block_lines = [
             f"<b>{num}. {safe_title}</b>",
-            f"🏷 <i>{safe_source}</i>",
+            meta_line,
         ]
         if safe_summary:
             block_lines.append(safe_summary)
@@ -777,6 +863,9 @@ def format_digest_messages(
             global_blocks.append((block, art))
 
     sections: list[tuple[str, Article | None]] = [(header, None)]
+    if top_story_block is not None:
+        sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", None))
+        sections.append(top_story_block)
     if regional_blocks:
         sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", None))
         sections.extend(regional_blocks)
@@ -899,6 +988,123 @@ def send_telegram_chunks(
     return sent_parts, saved_articles
 
 
+def load_feed_health() -> dict[str, dict]:
+    if not FEED_HEALTH_PATH.exists():
+        return {}
+    try:
+        data = json.loads(FEED_HEALTH_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        log.warning("state/feed_health.json was invalid JSON; starting fresh.")
+        return {}
+
+
+def save_feed_health(health: dict[str, dict]) -> None:
+    FEED_HEALTH_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = FEED_HEALTH_PATH.with_suffix(".json.tmp")
+    tmp_path.write_text(
+        json.dumps(health, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    tmp_path.replace(FEED_HEALTH_PATH)
+
+
+def update_feed_health(
+    health: dict[str, dict],
+    stats: FetchStats,
+    now_iso: str | None = None,
+) -> dict[str, dict]:
+    ts = now_iso or datetime.now(timezone.utc).isoformat()
+    updated: dict[str, dict] = {}
+    for feed_url, (label, status, error) in stats.feed_outcomes.items():
+        prev = health.get(feed_url, {}) if isinstance(health.get(feed_url), dict) else {}
+        prev_fail = int(prev.get("consecutive_failures", 0))
+        prev_empty = int(prev.get("consecutive_empty", 0))
+        last_ok_ts = str(prev.get("last_ok_ts", ""))
+
+        if status == "ok":
+            entry = {
+                "label": label,
+                "last_status": "ok",
+                "consecutive_failures": 0,
+                "consecutive_empty": 0,
+                "last_ok_ts": ts,
+                "last_error": "",
+            }
+        elif status == "empty":
+            entry = {
+                "label": label,
+                "last_status": "empty",
+                "consecutive_failures": 0,
+                "consecutive_empty": prev_empty + 1,
+                "last_ok_ts": last_ok_ts,
+                "last_error": "",
+            }
+        else:
+            entry = {
+                "label": label,
+                "last_status": "failed",
+                "consecutive_failures": prev_fail + 1,
+                "consecutive_empty": prev_empty,
+                "last_ok_ts": last_ok_ts,
+                "last_error": error,
+            }
+        updated[feed_url] = entry
+    return updated
+
+
+def get_unhealthy_feeds(health: dict[str, dict], threshold: int = 3) -> list[dict]:
+    unhealthy: list[dict] = []
+    for feed_url, entry in sorted(health.items()):
+        if not isinstance(entry, dict):
+            continue
+        fails = int(entry.get("consecutive_failures", 0))
+        empties = int(entry.get("consecutive_empty", 0))
+        if fails >= threshold or empties >= threshold:
+            unhealthy.append({"url": feed_url, **entry})
+    return unhealthy
+
+
+def format_admin_alert(
+    run_status: str,
+    unhealthy_feeds: list[dict],
+    threshold: int = 3,
+) -> str | None:
+    lines: list[str] = []
+    if run_status != "ok":
+        lines.append(f"⚠️ <b>حالة التشغيل:</b> <code>{html.escape(run_status)}</code>")
+    if unhealthy_feeds:
+        lines.append(f"📡 <b>مصادر متعثّرة (≥ {threshold} مرات متتالية):</b>")
+        for item in unhealthy_feeds[:10]:
+            label = html.escape(str(item.get("label", item.get("url", "unknown"))))
+            fails = int(item.get("consecutive_failures", 0))
+            empties = int(item.get("consecutive_empty", 0))
+            if fails >= threshold:
+                err = html.escape(str(item.get("last_error", ""))[:80])
+                detail = f"فشل {fails} مرات" + (f" ({err})" if err else "")
+            else:
+                detail = f"فارغ {empties} مرات"
+            lines.append(f"• {label}: {detail}")
+    if not lines:
+        return None
+    return "🔔 <b>تنبيه مراقبة News Digest Bot</b>\n\n" + "\n".join(lines)
+
+
+def send_admin_alert(text: str) -> bool:
+    admin_chat_id = (os.environ.get("ADMIN_CHAT_ID") or "").strip()
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    if not admin_chat_id or not token:
+        return False
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    try:
+        _post_telegram_message(url, admin_chat_id, text[:TELEGRAM_MAX_LEN], 1, 1)
+        log.info("Sent admin health alert to ADMIN_CHAT_ID.")
+        return True
+    except Exception as exc:
+        log.warning("Failed to send admin health alert (non-fatal): %s", exc)
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch, summarize, and send a bilingual news digest to Telegram.")
     parser.add_argument("--dry-run", action="store_true", help="Run Gemini summarization and print output without sending to Telegram or saving state.")
@@ -909,8 +1115,13 @@ def main() -> int:
     load_dotenv_if_present()
     config = load_config()
     seen = load_seen(int(config.get("seen_retention_days", 7)))
+    feed_health = load_feed_health()
+    alert_threshold = int(config.get("feed_health_alert_threshold", 3))
 
     articles, fetch_stats = fetch_articles(config, seen)
+    updated_health = update_feed_health(feed_health, fetch_stats)
+    unhealthy_feeds = get_unhealthy_feeds(updated_health, threshold=alert_threshold)
+
     reg_cand = sum(1 for a in articles if a.regional_hint)
     glob_cand = len(articles) - reg_cand
     log.info(
@@ -926,6 +1137,12 @@ def main() -> int:
         log.warning("Failed feeds (%d): %s", len(fetch_stats.failed_feeds), ", ".join(fetch_stats.failed_feeds))
     if fetch_stats.empty_feeds:
         log.warning("Empty feeds (%d): %s", len(fetch_stats.empty_feeds), ", ".join(fetch_stats.empty_feeds))
+    if unhealthy_feeds:
+        log.warning(
+            "Persistently unhealthy feeds (>=%d consecutive runs): %s",
+            alert_threshold,
+            ", ".join(str(f.get("label", f.get("url"))) for f in unhealthy_feeds),
+        )
 
     if args.fetch_only:
         for idx, art in enumerate(articles, start=1):
@@ -935,10 +1152,16 @@ def main() -> int:
                 print(f"     {art.snippet[:140]}...")
         return 0
 
+    if not args.dry_run:
+        save_feed_health(updated_health)
+
     if not articles:
         log.info("No new articles found; nothing to send.")
         if not args.dry_run:
             save_seen(seen)
+            alert_msg = format_admin_alert("ok", unhealthy_feeds, alert_threshold)
+            if alert_msg:
+                send_admin_alert(alert_msg)
         return 0
 
     recent_titles = get_recent_sent_titles(
@@ -981,15 +1204,19 @@ def main() -> int:
     else:
         sent_parts, saved_articles = send_telegram_chunks(chunks, seen)
         log.info("Completed Telegram delivery: %d/%d chunks sent, %d articles saved to state/seen.json.", sent_parts, len(chunks), saved_articles)
+        alert_msg = format_admin_alert(run_status, unhealthy_feeds, alert_threshold)
+        if alert_msg:
+            send_admin_alert(alert_msg)
 
     log.info(
-        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | unhealthy=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
         run_status,
         "dry-run" if args.dry_run else "live",
         fetch_stats.ok_feeds,
         fetch_stats.total_feeds,
         len(fetch_stats.failed_feeds),
         len(fetch_stats.empty_feeds),
+        len(unhealthy_feeds),
         len(articles),
         len(selected),
         used_model,
