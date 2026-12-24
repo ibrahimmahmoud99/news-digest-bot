@@ -184,6 +184,10 @@ class DigestReview(BaseModel):
     regional_balance: int = Field(ge=1, le=10, description="1-10: Is there good balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global news?")
     global_relevance_ar: int = Field(ge=1, le=10, description="1-10: Are the selected global stories genuinely relevant to an Arab reader?")
     strengths_ar: list[str] = Field(default_factory=list, description="Up to 2 brief Arabic bullets on what worked well.")
+    missed_stories_ar: list[str] = Field(
+        default_factory=list,
+        description="Up to 2 high-impact SKIPPED candidate stories that should have been included (empty list if none were missed).",
+    )
     improvements_ar: list[str] = Field(default_factory=list, description="Up to 3 concise, actionable Arabic bullets on specific weaknesses or stories to improve.")
 
 
@@ -1525,8 +1529,11 @@ def update_source_metrics(
 def review_digest_with_ai(
     digest_text: str,
     config: dict,
+    *,
+    articles: list[Article] | None = None,
+    selected_ids: set[int] | None = None,
 ) -> tuple[DigestReview, str, float] | None:
-    """Independent, non-blocking AI editorial critic evaluating the final briefing on 6 quality criteria."""
+    """Independent, non-blocking AI editorial critic evaluating the final briefing against available candidates and stats."""
     if not config.get("ai_editorial_review", True):
         return None
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
@@ -1549,15 +1556,72 @@ def review_digest_with_ai(
     }
     system_instruction = (
         "You are an independent senior Arabic newsroom editor auditing a daily Telegram news briefing.\n"
-        "Be honest, constructive, and strict — do NOT flatter the briefing.\n"
+        "You are given THREE inputs: (1) the final sent briefing, (2) the candidate pool showing [SELECTED] vs [SKIPPED] stories, "
+        "and (3) regional/watch-file and source distribution statistics.\n"
+        "Be honest, evidence-based, and strict — do NOT flatter the briefing. Compare what was sent against what was SKIPPED.\n"
         "Evaluate it on 6 criteria (1-10 each):\n"
-        "1. top_stories_coverage: Are the day's most consequential events covered?\n"
+        "1. top_stories_coverage: Did we cover the day's most consequential events from the candidate pool, or did we miss major SKIPPED stories?\n"
         "2. no_fluff: Are trivial, social, or low-value stories avoided?\n"
         "3. ordering_logic: Is the Top Story choice and ordering logical?\n"
         "4. summary_clarity: Is every Arabic summary clear and self-contained without opening the article?\n"
-        "5. regional_balance: Is there healthy balance across Egypt, the Levant, the Gulf/Yemen, Iran, and world news?\n"
+        "5. regional_balance: Given what was available in the candidate pool, is there healthy balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global news?\n"
         "6. global_relevance_ar: Are the global stories genuinely relevant or impactful for an Arab reader?\n"
-        "Provide up to 2 short Arabic strengths and up to 3 concrete, actionable Arabic improvements."
+        "List up to 2 high-impact SKIPPED stories in `missed_stories_ar` if any major story was missed, plus up to 2 strengths and up to 3 concrete improvements."
+    )
+
+    sel_set = selected_ids or set()
+    stats_block = ""
+    candidates_block = ""
+    if articles:
+        reg_avail = sum(1 for a in articles if a.regional_hint)
+        glob_avail = len(articles) - reg_avail
+        wf_avail: dict[str, int] = {}
+        wf_sel: dict[str, int] = {}
+        src_avail: dict[str, int] = {}
+        src_sel: dict[str, int] = {}
+        for idx, art in enumerate(articles, start=1):
+            is_sel = idx in sel_set
+            src_avail[art.source] = src_avail.get(art.source, 0) + 1
+            if is_sel:
+                src_sel[art.source] = src_sel.get(art.source, 0) + 1
+            for wf in art.watch_files:
+                wf_avail[wf] = wf_avail.get(wf, 0) + 1
+                if is_sel:
+                    wf_sel[wf] = wf_sel.get(wf, 0) + 1
+
+        wf_summary = ", ".join(f"{k}: {wf_sel.get(k, 0)}/{v}" for k, v in wf_avail.items()) or "none"
+        src_summary = ", ".join(
+            f"{s}: {src_sel.get(s, 0)}/{c}"
+            for s, c in sorted(src_avail.items(), key=lambda kv: (src_sel.get(kv[0], 0), kv[1]), reverse=True)[:14]
+        )
+        stats_block = (
+            "=== INPUT 3: SOURCE & REGIONAL STATS (selected/available) ===\n"
+            f"Pool: {len(articles)} total ({reg_avail} regional, {glob_avail} global), {len(sel_set)} selected/merged.\n"
+            f"Watch files (selected/available): {wf_summary}\n"
+            f"Top sources (selected/available): {src_summary}\n\n"
+        )
+
+        # Show top 80 candidates by quality_score (compact 1-line format) so the critic can spot missed high-impact stories.
+        ranked_cands = sorted(
+            enumerate(articles, start=1),
+            key=lambda pair: (pair[0] in sel_set, pair[1].quality_score),
+            reverse=True,
+        )[:80]
+        cand_lines = []
+        for idx, art in ranked_cands:
+            flag = "SELECTED" if idx in sel_set else "SKIPPED"
+            wf_tag = f" | WF: {', '.join(art.watch_files)}" if art.watch_files else ""
+            cand_lines.append(
+                f"[{idx}] [{flag}] ({art.source} | Score:{int(round(art.quality_score))}{wf_tag}) {art.title}"
+            )
+        candidates_block = "=== INPUT 2: CANDIDATE POOL (top 80) ===\n" + "\n".join(cand_lines) + "\n\n"
+
+    audit_input = (
+        "=== INPUT 1: FINAL SENT BRIEFING ===\n"
+        f"{digest_text[:8000]}\n\n"
+        f"{candidates_block}"
+        f"{stats_block}"
+        "Audit the briefing honestly based on all three inputs."
     )
 
     for model in models_to_try:
@@ -1565,7 +1629,7 @@ def review_digest_with_ai(
         body = {
             "model": model,
             "system_instruction": system_instruction,
-            "input": f"Audit this final Telegram briefing:\n\n{digest_text[:12000]}",
+            "input": audit_input,
             "store": False,
             "response_format": response_format,
         }
@@ -1689,6 +1753,12 @@ def render_github_step_summary(
             lines.append("**نقاط القوة:**")
             for s in strengths[:2]:
                 lines.append(f"- {s}")
+        missed = review.get("missed_stories_ar") or []
+        if missed:
+            lines.append("")
+            lines.append("**أخبار مهمة فاتت النشرة:**")
+            for m in missed[:2]:
+                lines.append(f"- {m}")
         improvements = review.get("improvements_ar") or []
         if improvements:
             lines.append("")
@@ -1939,7 +2009,22 @@ def main() -> int:
     editorial_review_dict: dict | None = None
     if run_status == "ok" and chunks:
         rendered_text = "\n\n".join(msg for msg, _ in chunks)
-        rev_res = review_digest_with_ai(rendered_text, config)
+        selected_ids_for_review: set[int] = set()
+        if digest is not None:
+            for item in digest.items:
+                if item.story_type == "background":
+                    continue
+                if 1 <= item.id <= len(articles):
+                    selected_ids_for_review.add(item.id)
+                for rid in item.related_ids:
+                    if 1 <= rid <= len(articles):
+                        selected_ids_for_review.add(rid)
+        rev_res = review_digest_with_ai(
+            rendered_text,
+            config,
+            articles=articles,
+            selected_ids=selected_ids_for_review,
+        )
         if rev_res is not None:
             rev_obj, rev_model, _ = rev_res
             editorial_review_dict = {**rev_obj.model_dump(), "reviewer_model": rev_model}

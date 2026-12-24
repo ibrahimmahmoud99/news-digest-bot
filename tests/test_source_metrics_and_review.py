@@ -84,14 +84,25 @@ class SourceMetricsAndAIReviewTest(unittest.TestCase):
 
         with (
             mock.patch.dict(os.environ, {"GEMINI_API_KEY": "dummy"}, clear=False),
-            mock.patch.object(bot.requests, "post", return_value=ok_resp),
+            mock.patch.object(bot.requests, "post", return_value=ok_resp) as post,
         ):
-            res = bot.review_digest_with_ai("Sample digest text", {"model": "test-model", "fallback_models": []})
+            res = bot.review_digest_with_ai(
+                "Sample digest text",
+                {"model": "test-model", "fallback_models": []},
+                articles=[_art(1, "Reuters", score=88.0), _art(2, "BBC", score=72.0)],
+                selected_ids={1},
+            )
         assert res is not None
         review, used_model, _ = res
         self.assertEqual(used_model, "test-model")
         self.assertEqual(review.overall_score, 8)
         self.assertEqual(review.regional_balance, 7)
+        sent_input = post.call_args.kwargs["json"]["input"]
+        self.assertIn("INPUT 1: FINAL SENT BRIEFING", sent_input)
+        self.assertIn("INPUT 2: CANDIDATE POOL", sent_input)
+        self.assertIn("[SELECTED]", sent_input)
+        self.assertIn("[SKIPPED]", sent_input)
+        self.assertIn("INPUT 3: SOURCE & REGIONAL STATS", sent_input)
 
         # Non-fatal when API returns 503
         bad_resp = mock.Mock(status_code=503, ok=False, text="overloaded")
