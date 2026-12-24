@@ -235,6 +235,62 @@ class AccuracyUpgradesTest(unittest.TestCase):
         top3_sources = {a.source for a in selected[:3]}
         self.assertEqual(top3_sources, {"OutletA", "Reuters", "The Guardian"})
 
+    def test_format_digest_renders_quick_take_top_story_and_tags_with_watch_files(self) -> None:
+        arts = [
+            _make_article(1, regional=True, source="Al-Monitor"),
+            _make_article(2, regional=True, source="The National"),
+            _make_article(3, regional=False, source="Financial Times"),
+        ]
+        digest = bot.NewsDigest(
+            headline_ar="تطورات دبلوماسية واقتصادية بارزة",
+            quick_take_ar=[
+                "تحرك مصري في ملف المياه",
+                "تطورات أمنية في المشرق",
+                "هدنة تجارية دولية",
+            ],
+            top_story_id=1,
+            items=[
+                bot.DigestItem(
+                    id=1,
+                    category="regional",
+                    watch_file="مصر: سياسة واقتصاد",
+                    tag_ar="مصر",
+                    summary_ar="ملخص الخبر الأهم.",
+                    why_it_matters_ar="يمثل تحولاً محورياً في الملف الإقليمي.",
+                ),
+                bot.DigestItem(
+                    id=2,
+                    category="regional",
+                    watch_file="السعودية واليمن",
+                    tag_ar="طيران",
+                    summary_ar="ملخص خبر إقليمي.",
+                ),
+                bot.DigestItem(
+                    id=3,
+                    category="global",
+                    tag_ar="اقتصاد",
+                    summary_ar="ملخص خبر عالمي.",
+                ),
+            ],
+        )
+        chunks, selected = bot.format_digest_messages(
+            digest,
+            arts,
+            tz_offset_hours=3,
+            watch_files_order=["السعودية واليمن", "مصر: سياسة واقتصاد"],
+        )
+        self.assertEqual(len(selected), 3)
+        full_text = "\n".join(text for text, _ in chunks)
+        self.assertIn("⚡ <b>في 15 ثانية:</b>", full_text)
+        self.assertIn("• تحرك مصري في ملف المياه", full_text)
+        self.assertIn("🔥 <b>الخبر الأهم</b>", full_text)
+        self.assertIn("💡 <b>لماذا يهم؟</b> يمثل تحولاً محورياً في الملف الإقليمي.", full_text)
+        self.assertIn("🏷 <i>Al-Monitor</i> · <b>[مصر]</b>", full_text)
+        self.assertIn("📌 <b>السعودية واليمن</b>", full_text)
+        self.assertIn("🏷 <i>Financial Times</i> · <b>[اقتصاد]</b>", full_text)
+        # Top story should not be duplicated under regional watch_files
+        self.assertEqual(full_text.count("Regional story 1 from Al-Monitor"), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
