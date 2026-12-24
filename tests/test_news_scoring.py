@@ -139,7 +139,7 @@ class NewsScoringAndEventMergeTest(unittest.TestCase):
         chunks, selected = bot.format_digest_messages(digest, arts, tz_offset_hours=3)
         self.assertEqual(len(selected), 3)
         text = chunks[0][0]
-        self.assertIn("🆕 تطور جديد", text)
+        self.assertNotIn("🆕 تطور جديد", text)
         self.assertIn("🔄 متابعة", text)
         self.assertIn("🔎 تحليل", text)
         self.assertNotIn("Explainer: What we know", text)

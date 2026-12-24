@@ -765,6 +765,7 @@ def summarize_with_gemini(
             "Regional Watch Files (ملفات المتابعة — prioritize these dossiers and respect each file's max):\n"
             f"{wf_lines}\n"
             "   For each selected regional story that fits a watch file, set `watch_file` to its EXACT Arabic name above. "
+            "Respect each file's topical scope strictly (e.g. for 'مصر: سياسة واقتصاد', include ONLY Egyptian political, diplomatic, security, or economic news — skip social, entertainment, or condolence items). "
             "Do NOT force-fill a watch file if there are no important stories for it. "
             "Leave `watch_file` empty for global stories or regional stories outside these files.\n"
         )
@@ -779,7 +780,7 @@ def summarize_with_gemini(
         "A high-impact exclusive or substantive policy report from ONE strong outlet MUST outrank a low-impact viral story covered by 5 outlets.\n"
         "3. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event (same actors + same specific meeting/incident/decision + same timeframe), merge them into ONE item:\n"
         "   - Use the richest article as `id` and list the other candidate IDs from DIFFERENT outlets covering that exact event in `related_ids`.\n"
-        "   - Write a unified `summary_ar` and add concise 1-line Arabic bullets in `source_additions_ar` stating what each distinct outlet uniquely added (e.g. 'Reuters: أضافت تفاصيل عن...'), strictly grounded in their provided snippets. ONLY mention outlet names that match the EXACT outlet names of the IDs in `related_ids` (never mention any outlet not listed in `related_ids`).\n"
+        "   - Write a unified `summary_ar`. Fill `source_additions_ar` with at most 2 short 1-line Arabic bullets ONLY when another outlet adds a genuinely NEW fact, figure, or angle NOT already in `summary_ar` (leave `source_additions_ar` empty if outlets repeat the same facts). ONLY mention outlet names that match the EXACT outlet names of the IDs in `related_ids`.\n"
         "   - CRITICAL: NEVER merge two articles merely because they share keywords, countries, or a general topic. Only merge when they clearly report the exact same specific event.\n"
         "4. NEWS TYPE CLASSIFICATION (`story_type`): Classify every selected item accurately:\n"
         "   - `new_development`: A genuinely new event, decision, official statement, or breaking incident.\n"
@@ -993,7 +994,6 @@ def format_digest_messages(
     header = "\n".join(header_parts)
 
     STORY_TYPE_LABELS = {
-        "new_development": "🆕 تطور جديد",
         "follow_up": "🔄 متابعة",
         "analysis": "🔎 تحليل",
     }
@@ -1082,7 +1082,7 @@ def format_digest_messages(
             block_lines.append(safe_summary)
 
         if rel_arts:
-            additions = [a.strip().lstrip("•- ").strip() for a in item.source_additions_ar if a and a.strip()][:4]
+            additions = [a.strip().lstrip("•- ").strip() for a in item.source_additions_ar if a and a.strip()][:2]
             if additions:
                 block_lines.append("🧩 <b>ما أضافته المصادر:</b>")
                 for add_line in additions:
