@@ -67,6 +67,7 @@
       "name": "The National",
       "group": "regional",
       "feeds": [
+        "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml",
         "https://news.google.com/rss/search?q=site:thenationalnews.com+when:14h&hl=en-US&gl=US&ceid=US:en"
       ]
     },

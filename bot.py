@@ -322,6 +322,24 @@ def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) 
     )
 
 
+def extract_snippet(entry: dict, title: str, is_gnews: bool, max_snippet_chars: int = 900) -> str:
+    raw = entry.get("summary") or entry.get("description") or ""
+    if not raw:
+        content_list = entry.get("content")
+        if isinstance(content_list, list):
+            for item in content_list:
+                if isinstance(item, dict) and item.get("value"):
+                    raw = str(item["value"])
+                    break
+    snippet = clean_html(str(raw))
+    # Google News descriptions typically just repeat the title and outlet name.
+    if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
+        snippet = ""
+    if len(snippet) > max_snippet_chars:
+        snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+    return snippet
+
+
 def compile_regional_pattern(keywords: list[str]) -> re.Pattern[str] | None:
     cleaned = [kw.strip() for kw in keywords if kw and kw.strip()]
     if not cleaned:
@@ -338,8 +356,13 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
     reg_quota = int(config.get("max_regional_candidates", 90))
     glob_quota = int(config.get("max_global_candidates", 50))
 
-    regional_all = sorted((a for a in articles if a.regional_hint), key=lambda a: a.published, reverse=True)
-    global_all = sorted((a for a in articles if not a.regional_hint), key=lambda a: a.published, reverse=True)
+    # Within the lookback window, prefer articles with real snippets and direct links so
+    # headline-only Google News stubs do not crowd out rich direct-RSS items from the same outlet.
+    def _rank_key(a: Article) -> tuple[bool, bool, datetime]:
+        return (bool(a.snippet), a.is_direct_link, a.published)
+
+    regional_all = sorted((a for a in articles if a.regional_hint), key=_rank_key, reverse=True)
+    global_all = sorted((a for a in articles if not a.regional_hint), key=_rank_key, reverse=True)
 
     counts: dict[str, int] = {}
 
@@ -448,12 +471,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             if key in seen:
                 continue
 
-            snippet = clean_html(entry.get("summary") or entry.get("description") or "")
-            # Google News descriptions typically just repeat the title and outlet name.
-            if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
-                snippet = ""
-            if len(snippet) > max_snippet_chars:
-                snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+            snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
 
             haystack = f"{title} {snippet}"
             regional_hint = bool(regional_re and regional_re.search(haystack))

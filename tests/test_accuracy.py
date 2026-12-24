@@ -124,6 +124,57 @@ class AccuracyUpgradesTest(unittest.TestCase):
         self.assertIn("Already sent in recent briefings", sent_prompt)
         self.assertIn("(Reuters) Egypt and Qatar discuss ceasefire", sent_prompt)
 
+    def test_extract_snippet_falls_back_to_content_encoded(self) -> None:
+        entry = {
+            "summary": "",
+            "content": [{"value": "<p>Full <b>RSS</b> content paragraph.</p>"}],
+        }
+        snippet = bot.extract_snippet(entry, "Some Title", is_gnews=False, max_snippet_chars=200)
+        self.assertEqual(snippet, "Full RSS content paragraph.")
+
+    def test_extract_snippet_strips_google_news_title_echo(self) -> None:
+        entry = {"summary": "<a href='x'>Egypt signs energy deal</a> - Reuters"}
+        snippet = bot.extract_snippet(entry, "Egypt signs energy deal", is_gnews=True)
+        self.assertEqual(snippet, "")
+
+    def test_select_balanced_candidates_prefers_snippet_direct_articles_per_source(self) -> None:
+        gnews_stubs = [
+            bot.Article(
+                key=bot.title_key(f"Stub {i}"),
+                title=f"Stub {i}",
+                source="WSJ",
+                link=f"https://news.google.com/{i}",
+                snippet="",
+                published=datetime.now(timezone.utc) - timedelta(minutes=i),
+                is_direct_link=False,
+                regional_hint=False,
+            )
+            for i in range(5)
+        ]
+        direct_rich = [
+            bot.Article(
+                key=bot.title_key(f"Rich {i}"),
+                title=f"Rich {i}",
+                source="WSJ",
+                link=f"https://wsj.com/{i}",
+                snippet="Rich WSJ snippet",
+                published=datetime.now(timezone.utc) - timedelta(minutes=60 + i),
+                is_direct_link=True,
+                regional_hint=False,
+            )
+            for i in range(3)
+        ]
+        cfg = {
+            "max_per_source": 4,
+            "max_candidates_for_ai": 20,
+            "max_regional_candidates": 10,
+            "max_global_candidates": 10,
+        }
+        selected = bot.select_balanced_candidates(gnews_stubs + direct_rich, cfg)
+        self.assertEqual(len(selected), 4)
+        self.assertEqual(sum(1 for a in selected if a.snippet), 3)
+        self.assertEqual(sum(1 for a in selected if a.is_direct_link), 3)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
