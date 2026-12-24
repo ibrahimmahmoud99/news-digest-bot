@@ -1618,7 +1618,7 @@ def review_digest_with_ai(
 
     audit_input = (
         "=== INPUT 1: FINAL SENT BRIEFING ===\n"
-        f"{digest_text[:8000]}\n\n"
+        f"{digest_text[:12000]}\n\n"
         f"{candidates_block}"
         f"{stats_block}"
         "Audit the briefing honestly based on all three inputs."
