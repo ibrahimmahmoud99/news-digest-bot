@@ -84,12 +84,20 @@ class Article:
     published: datetime
     is_direct_link: bool
     regional_hint: bool = False
+    watch_files: tuple[str, ...] = ()
 
 
 class DigestItem(BaseModel):
     id: int = Field(description="Numeric ID of the selected article from the input list.")
     category: Literal["regional", "global"] = Field(
         description="'regional' for Middle East & Arab world news; 'global' for major world news."
+    )
+    watch_file: str = Field(
+        default="",
+        description=(
+            "Exact Arabic name from the configured watch_files list if this regional story belongs to one; "
+            "empty string for global stories or regional stories outside those files."
+        ),
     )
     summary_ar: str = Field(
         description=(
@@ -350,6 +358,21 @@ def compile_regional_pattern(keywords: list[str]) -> re.Pattern[str] | None:
     return re.compile(pattern, re.IGNORECASE)
 
 
+def compile_watch_file_patterns(config: dict) -> list[tuple[str, int, re.Pattern[str]]]:
+    compiled: list[tuple[str, int, re.Pattern[str]]] = []
+    for wf in config.get("watch_files", []):
+        if not isinstance(wf, dict):
+            continue
+        name = str(wf.get("name", "")).strip()
+        keywords = wf.get("keywords", [])
+        if not name or not isinstance(keywords, list):
+            continue
+        pat = compile_regional_pattern([str(k) for k in keywords])
+        if pat is not None:
+            compiled.append((name, max(1, int(wf.get("max", 3))), pat))
+    return compiled
+
+
 def select_balanced_candidates(articles: list[Article], config: dict) -> list[Article]:
     max_per_source = int(config.get("max_per_source", 8))
     max_candidates = int(config.get("max_candidates_for_ai", 140))
@@ -377,8 +400,32 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
                 counts[art.source] = c + 1
         return out
 
-    reg_pool = _cap_source(regional_all)
-    glob_pool = _cap_source(global_all)
+    def _interleave_by_source(pool: list[Article]) -> list[Article]:
+        buckets: dict[str, list[Article]] = {}
+        for art in pool:
+            buckets.setdefault(art.source, []).append(art)
+        # Order sources by their top article's watch-file match & recency so wires/international
+        # outlets matching watch files appear in round 1 alongside regional outlets.
+        source_order = sorted(
+            buckets.keys(),
+            key=lambda s: (bool(buckets[s][0].watch_files), buckets[s][0].published),
+            reverse=True,
+        )
+        interleaved: list[Article] = []
+        round_idx = 0
+        while True:
+            added = False
+            for src in source_order:
+                if round_idx < len(buckets[src]):
+                    interleaved.append(buckets[src][round_idx])
+                    added = True
+            if not added:
+                break
+            round_idx += 1
+        return interleaved
+
+    reg_pool = _interleave_by_source(_cap_source(regional_all))
+    glob_pool = _interleave_by_source(_cap_source(global_all))
 
     selected_reg = reg_pool[:reg_quota]
     selected_glob = glob_pool[:glob_quota]
@@ -405,6 +452,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
     regional_re = compile_regional_pattern(config.get("regional_keywords", []))
+    watch_patterns = compile_watch_file_patterns(config)
     max_snippet_chars = int(config.get("max_snippet_chars", 900))
 
     tasks: list[tuple[str, bool, str]] = []
@@ -474,7 +522,8 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
 
             haystack = f"{title} {snippet}"
-            regional_hint = bool(regional_re and regional_re.search(haystack))
+            matched_watch = tuple(name for name, _, pat in watch_patterns if pat.search(haystack))
+            regional_hint = bool(matched_watch or (regional_re and regional_re.search(haystack)))
 
             candidate = Article(
                 key=key,
@@ -485,6 +534,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 published=published,
                 is_direct_link=not is_gnews,
                 regional_hint=regional_hint,
+                watch_files=matched_watch,
             )
 
             existing = by_key.get(key)
@@ -555,27 +605,49 @@ def summarize_with_gemini(
     models_to_try = list(dict.fromkeys(m for m in raw_models if m))
     timeout_s = int(config.get("gemini_timeout_s", GEMINI_TIMEOUT_S))
 
+    watch_files_cfg = [
+        wf for wf in config.get("watch_files", [])
+        if isinstance(wf, dict) and str(wf.get("name", "")).strip()
+    ]
+    watch_rules = ""
+    if watch_files_cfg:
+        wf_lines = "\n".join(
+            f"   - \"{wf['name']}\" (up to {int(wf.get('max', 3))} stories)"
+            for wf in watch_files_cfg
+        )
+        watch_rules = (
+            "Regional Watch Files (ملفات المتابعة — prioritize these dossiers and respect each file's max):\n"
+            f"{wf_lines}\n"
+            "   For each selected regional story that fits a watch file, set `watch_file` to its EXACT Arabic name above. "
+            "Do NOT force-fill a watch file if there are no important stories for it. "
+            "Leave `watch_file` empty for global stories or regional stories outside these files.\n"
+        )
+
     system_instruction = (
         "You are a senior news editor creating a concise bilingual briefing.\n"
         f"Regional focus: {regional_focus}.\n"
+        f"{watch_rules}"
         "Rules:\n"
-        f"1. Select up to {max_regional} most important REGIONAL stories and up to {max_global} most important GLOBAL stories.\n"
+        f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories.\n"
         "   Prioritize regional stories with high political, diplomatic, security, or economic impact.\n"
         "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
-        "3. Source diversity: avoid picking more than 2 stories from the same outlet unless necessary, and highlight significant Egypt & Levant developments alongside wider regional news.\n"
+        "3. STRICT SOURCE DIVERSITY: NEVER pick more than 2 stories from the same outlet across the entire briefing. "
+        "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
+        "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
         "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
         "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
         "6. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "7. Order the returned items with all 'regional' items first, followed by 'global' items.\n"
+        "7. Order the returned items with all 'regional' items first (grouped by watch_file order), followed by 'global' items.\n"
         "8. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
     for idx, art in enumerate(articles, start=1):
         ts = art.published.strftime("%Y-%m-%d %H:%M UTC")
-        block = f"[{idx}] ({art.source} | {ts}) {art.title}"
+        wf_meta = f" | Watch: {', '.join(art.watch_files)}" if art.watch_files else ""
+        block = f"[{idx}] ({art.source} | {ts}{wf_meta}) {art.title}"
         if art.snippet:
             block += f"\n    Snippet: {art.snippet}"
         lines.append(block)
@@ -735,6 +807,7 @@ def format_digest_messages(
     digest: NewsDigest,
     articles: list[Article],
     tz_offset_hours: int,
+    watch_files_order: list[str] | None = None,
 ) -> tuple[list[tuple[str, list[Article]]], list[Article]]:
     tz = timezone(timedelta(hours=tz_offset_hours))
     now_local = datetime.now(tz)
@@ -754,13 +827,10 @@ def format_digest_messages(
         f"<i>{html.escape(digest.headline_ar.strip())}</i>"
     )
 
-    regional_blocks: list[tuple[str, Article]] = []
-    global_blocks: list[tuple[str, Article]] = []
+    regional_items: list[tuple[DigestItem, Article]] = []
+    global_items: list[tuple[DigestItem, Article]] = []
     used_ids: set[int] = set()
     selected_articles: list[Article] = []
-
-    reg_num = 1
-    glob_num = 1
 
     for item in digest.items:
         if item.id in used_ids or not (1 <= item.id <= len(articles)):
@@ -768,19 +838,16 @@ def format_digest_messages(
         used_ids.add(item.id)
         art = articles[item.id - 1]
         selected_articles.append(art)
-
         if item.category == "regional":
-            num = reg_num
-            reg_num += 1
+            regional_items.append((item, art))
         else:
-            num = glob_num
-            glob_num += 1
+            global_items.append((item, art))
 
+    def _render_block(num: int, item: DigestItem, art: Article) -> tuple[str, Article]:
         safe_title = html.escape(art.title)
         safe_source = html.escape(art.source)
         safe_summary = html.escape(item.summary_ar.strip())
         safe_link = html.escape(art.link, quote=True)
-
         block_lines = [
             f"<b>{num}. {safe_title}</b>",
             f"🏷 <i>{safe_source}</i>",
@@ -788,19 +855,48 @@ def format_digest_messages(
         if safe_summary:
             block_lines.append(safe_summary)
         block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
-        block = "\n".join(block_lines)
-        if item.category == "regional":
-            regional_blocks.append((block, art))
-        else:
-            global_blocks.append((block, art))
+        return "\n".join(block_lines), art
 
     sections: list[tuple[str, Article | None]] = [(header, None)]
-    if regional_blocks:
+    has_watch_files = any(item.watch_file.strip() for item, _ in regional_items)
+
+    if regional_items:
         sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", None))
-        sections.extend(regional_blocks)
-    if global_blocks:
+        if has_watch_files:
+            grouped: dict[str, list[tuple[DigestItem, Article]]] = {}
+            unmatched: list[tuple[DigestItem, Article]] = []
+            for item, art in regional_items:
+                wf = item.watch_file.strip()
+                if wf:
+                    grouped.setdefault(wf, []).append((item, art))
+                else:
+                    unmatched.append((item, art))
+
+            ordered_names: list[str] = []
+            for name in (watch_files_order or []):
+                if name in grouped and name not in ordered_names:
+                    ordered_names.append(name)
+            for name in grouped:
+                if name not in ordered_names:
+                    ordered_names.append(name)
+
+            for name in ordered_names:
+                sections.append((f"📌 <b>{html.escape(name)}</b>", None))
+                for num, (item, art) in enumerate(grouped[name], start=1):
+                    sections.append(_render_block(num, item, art))
+
+            if unmatched:
+                sections.append(("📌 <b>أخبار إقليمية أخرى</b>", None))
+                for num, (item, art) in enumerate(unmatched, start=1):
+                    sections.append(_render_block(num, item, art))
+        else:
+            for num, (item, art) in enumerate(regional_items, start=1):
+                sections.append(_render_block(num, item, art))
+
+    if global_items:
         sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", None))
-        sections.extend(global_blocks)
+        for num, (item, art) in enumerate(global_items, start=1):
+            sections.append(_render_block(num, item, art))
 
     chunks: list[tuple[str, list[Article]]] = []
     current_text = ""
@@ -948,7 +1044,8 @@ def main() -> int:
     if args.fetch_only:
         for idx, art in enumerate(articles, start=1):
             tag = "REG" if art.regional_hint else "GLB"
-            print(f"[{idx:02d}] [{tag}] ({art.source}) {art.title}")
+            wf_str = f" [WF: {', '.join(art.watch_files)}]" if art.watch_files else ""
+            print(f"[{idx:02d}] [{tag}]{wf_str} ({art.source}) {art.title}")
             if art.snippet:
                 print(f"     {art.snippet[:140]}...")
         return 0
@@ -982,10 +1079,16 @@ def main() -> int:
         used_model = "headlines-only-fallback"
         gemini_elapsed = 0.0
         run_status = "degraded-headlines-only"
+    watch_files_order = [
+        str(wf["name"]).strip()
+        for wf in config.get("watch_files", [])
+        if isinstance(wf, dict) and str(wf.get("name", "")).strip()
+    ]
     chunks, selected = format_digest_messages(
         digest,
         articles,
         int(config.get("timezone_offset_hours", 3)),
+        watch_files_order=watch_files_order,
     )
 
     if not selected:

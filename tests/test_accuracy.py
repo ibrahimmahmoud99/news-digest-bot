@@ -175,6 +175,66 @@ class AccuracyUpgradesTest(unittest.TestCase):
         self.assertEqual(sum(1 for a in selected if a.snippet), 3)
         self.assertEqual(sum(1 for a in selected if a.is_direct_link), 3)
 
+    def test_watch_files_matching_and_grouped_formatting(self) -> None:
+        cfg = {
+            "watch_files": [
+                {"name": "إيران وإسرائيل", "max": 3, "keywords": ["iran", "hormuz"]},
+                {"name": "مصر: سياسة واقتصاد", "max": 3, "keywords": ["egypt", "suez"]},
+            ]
+        }
+        patterns = bot.compile_watch_file_patterns(cfg)
+        self.assertEqual(len(patterns), 2)
+        self.assertTrue(patterns[0][2].search("Iran warns on Strait of Hormuz shipping"))
+        self.assertTrue(patterns[1][2].search("Egypt boosts Suez Canal revenues"))
+
+        arts = [
+            _make_article(1, regional=True, source="Ahram Online"),
+            _make_article(2, regional=True, source="Reuters"),
+            _make_article(3, regional=False, source="BBC"),
+        ]
+        digest = bot.NewsDigest(
+            headline_ar="ملخص النشرة",
+            items=[
+                bot.DigestItem(id=1, category="regional", watch_file="مصر: سياسة واقتصاد", summary_ar="ملخص مصر"),
+                bot.DigestItem(id=2, category="regional", watch_file="إيران وإسرائيل", summary_ar="ملخص إيران"),
+                bot.DigestItem(id=3, category="global", watch_file="", summary_ar="ملخص عالمي"),
+            ],
+        )
+        chunks, selected = bot.format_digest_messages(
+            digest,
+            arts,
+            tz_offset_hours=3,
+            watch_files_order=["إيران وإسرائيل", "مصر: سياسة واقتصاد"],
+        )
+        self.assertEqual(len(selected), 3)
+        full_text = "\n".join(text for text, _ in chunks)
+        self.assertIn("📌 <b>إيران وإسرائيل</b>", full_text)
+        self.assertIn("📌 <b>مصر: سياسة واقتصاد</b>", full_text)
+        # Configured order should be respected: Iran before Egypt
+        self.assertLess(
+            full_text.index("📌 <b>إيران وإسرائيل</b>"),
+            full_text.index("📌 <b>مصر: سياسة واقتصاد</b>"),
+        )
+
+    def test_select_balanced_candidates_interleaves_sources_round_robin(self) -> None:
+        # 5 rapid updates from OutletA + 1 slightly older article each from Reuters and The Guardian
+        articles = [
+            _make_article(i, regional=True, source="OutletA", minutes_ago=i)
+            for i in range(5)
+        ] + [
+            _make_article(10, regional=True, source="Reuters", minutes_ago=30),
+            _make_article(11, regional=True, source="The Guardian", minutes_ago=40),
+        ]
+        cfg = {
+            "max_per_source": 5,
+            "max_candidates_for_ai": 20,
+            "max_regional_candidates": 20,
+            "max_global_candidates": 10,
+        }
+        selected = bot.select_balanced_candidates(articles, cfg)
+        top3_sources = {a.source for a in selected[:3]}
+        self.assertEqual(top3_sources, {"OutletA", "Reuters", "The Guardian"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
