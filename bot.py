@@ -87,12 +87,22 @@ class Article:
     is_direct_link: bool
     regional_hint: bool = False
     watch_files: tuple[str, ...] = ()
+    quality_score: float = 0.0
 
 
 class DigestItem(BaseModel):
     id: int = Field(description="Numeric ID of the selected article from the input list.")
     category: Literal["regional", "global"] = Field(
         description="'regional' for Middle East & Arab world news; 'global' for major world news."
+    )
+    importance_score: int = Field(
+        default=5,
+        ge=1,
+        le=10,
+        description=(
+            "Editorial importance score from 1 to 10 based on real-world political, diplomatic, "
+            "security, or economic consequence — NOT buzz or frequency across outlets."
+        ),
     )
     watch_file: str = Field(
         default="",
@@ -120,6 +130,21 @@ class DigestItem(BaseModel):
             "ONLY for the single top story (matching top_story_id): 1 brief Arabic sentence "
             "explaining why it matters or its key impact, strictly grounded in the provided facts. "
             "Leave empty string for all other items."
+        ),
+    )
+    related_ids: list[int] = Field(
+        default_factory=list,
+        description=(
+            "Numeric IDs of OTHER candidate articles from DIFFERENT outlets covering the EXACT SAME "
+            "specific event (not merely the same topic or country). Empty list if none."
+        ),
+    )
+    source_additions_ar: list[str] = Field(
+        default_factory=list,
+        description=(
+            "ONLY when related_ids is non-empty: up to 3 brief 1-line Arabic bullets explaining what "
+            "each distinct outlet uniquely added (e.g. 'Reuters: أضافت تفاصيل عن...'), strictly grounded "
+            "in the provided snippets. Leave empty if no merged sources."
         ),
     )
 
@@ -403,16 +428,88 @@ def compile_watch_file_patterns(config: dict) -> list[tuple[str, int, re.Pattern
     return compiled
 
 
+HIGH_IMPACT_PATTERN = re.compile(
+    r"\b(?:ceasefire|truce|treaty|sanctions?|summit|minister|president|prime minister|"
+    r"central bank|imf|inflation|interest rate|currency|oil|gas|lng|nuclear|airstrike|"
+    r"missile|drone|attack|explosion|invasion|election|parliament|agreement|deal|"
+    r"diplomatic|embassy|tariff|trade|war|military|troops|hostage|evacuation|crisis|"
+    r"billion|trillion|security council|un chief)\b",
+    re.IGNORECASE,
+)
+LOW_QUALITY_PATTERN = re.compile(
+    r"(?:live-blog|liveblog|in photos:|photo gallery|opinion:|editorial:|podcast:|horoscope|crossword)",
+    re.IGNORECASE,
+)
+TIER_1_SOURCES = {
+    "Reuters", "AP News", "AFP", "Financial Times", "WSJ", "Washington Post",
+    "BBC", "The Guardian", "Al-Monitor", "Mada Masr", "The National", "Al Jazeera",
+}
+
+
+def compute_article_score(
+    art: Article,
+    *,
+    now: datetime | None = None,
+    lookback_hours: float = 14.0,
+) -> float:
+    """Score article quality & editorial substance (0-100) rather than relying on recency alone."""
+    ref_now = now or datetime.now(timezone.utc)
+    score = 0.0
+
+    # 1. Source credibility & editorial tier (0-25)
+    score += 25.0 if art.source in TIER_1_SOURCES else 18.0
+
+    # 2. Content depth: real snippet + direct publisher link (0-25)
+    snip_len = len(art.snippet)
+    if snip_len >= 120:
+        score += 16.0
+    elif snip_len > 0:
+        score += 8.0
+    if art.is_direct_link:
+        score += 9.0
+
+    # 3. High-impact editorial signals (0-25)
+    title_hits = {m.group(0).lower() for m in HIGH_IMPACT_PATTERN.finditer(art.title)}
+    snippet_hits = {m.group(0).lower() for m in HIGH_IMPACT_PATTERN.finditer(art.snippet)}
+    distinct_hits = len(title_hits | snippet_hits)
+    score += min(4, distinct_hits) * 6.0
+    if title_hits:
+        score += 1.0
+
+    # 4. Watch-file & regional relevance (0-15)
+    if art.watch_files:
+        score += 15.0
+    elif art.regional_hint:
+        score += 5.0
+
+    # 5. Modest recency factor (0-10) so freshness helps break ties without overriding quality
+    age_hours = max(0.0, (ref_now - art.published).total_seconds() / 3600.0)
+    window = max(1.0, lookback_hours)
+    score += max(0.0, 10.0 * (1.0 - min(age_hours, window) / window))
+
+    # 6. Penalize noisy live-blog micro-blurbs, photo galleries, and minor opinion pieces
+    if LOW_QUALITY_PATTERN.search(art.link) or LOW_QUALITY_PATTERN.search(art.title):
+        score -= 15.0
+
+    return round(max(0.0, min(100.0, score)), 1)
+
+
 def select_balanced_candidates(articles: list[Article], config: dict) -> list[Article]:
     max_per_source = int(config.get("max_per_source", 8))
     max_candidates = int(config.get("max_candidates_for_ai", 140))
     reg_quota = int(config.get("max_regional_candidates", 90))
     glob_quota = int(config.get("max_global_candidates", 50))
+    lookback_hours = float(config.get("lookback_hours", 14))
+    now = datetime.now(timezone.utc)
 
-    # Within the lookback window, prefer articles with real snippets and direct links so
-    # headline-only Google News stubs do not crowd out rich direct-RSS items from the same outlet.
-    def _rank_key(a: Article) -> tuple[bool, bool, datetime]:
-        return (bool(a.snippet), a.is_direct_link, a.published)
+    for art in articles:
+        if art.quality_score <= 0.0:
+            art.quality_score = compute_article_score(art, now=now, lookback_hours=lookback_hours)
+
+    # Rank by objective news quality score (content depth, impact signals, source tier, watch-file fit)
+    # rather than raw recency alone.
+    def _rank_key(a: Article) -> tuple[float, datetime]:
+        return (a.quality_score, a.published)
 
     regional_all = sorted((a for a in articles if a.regional_hint), key=_rank_key, reverse=True)
     global_all = sorted((a for a in articles if not a.regional_hint), key=_rank_key, reverse=True)
@@ -434,11 +531,11 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
         buckets: dict[str, list[Article]] = {}
         for art in pool:
             buckets.setdefault(art.source, []).append(art)
-        # Order sources by their top article's watch-file match & recency so wires/international
-        # outlets matching watch files appear in round 1 alongside regional outlets.
+        # Order sources by their top article's watch-file match & quality score so high-impact
+        # reports from strong international and regional outlets appear first in round 1.
         source_order = sorted(
             buckets.keys(),
-            key=lambda s: (bool(buckets[s][0].watch_files), buckets[s][0].published),
+            key=lambda s: (bool(buckets[s][0].watch_files), buckets[s][0].quality_score, buckets[s][0].published),
             reverse=True,
         )
         interleaved: list[Article] = []
@@ -664,26 +761,31 @@ def summarize_with_gemini(
         f"{watch_rules}"
         "Rules:\n"
         f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories.\n"
-        "   Prioritize regional stories with high political, diplomatic, security, or economic impact.\n"
-        "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
-        "3. STRICT SOURCE DIVERSITY: NEVER pick more than 2 stories from the same outlet across the entire briefing. "
+        "2. NEWS SCORING (IMPORTANCE OVER BUZZ): Assign each selected item an `importance_score` (1-10) based strictly on real-world political, diplomatic, security, or economic consequence — NOT buzz, recency, or how many outlets repeated it. "
+        "A high-impact exclusive or substantive policy report from ONE strong outlet MUST outrank a low-impact viral story covered by 5 outlets.\n"
+        "3. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event (same actors + same specific meeting/incident/decision + same timeframe), merge them into ONE item:\n"
+        "   - Use the richest article as `id` and list the other candidate IDs from DIFFERENT outlets covering that exact event in `related_ids`.\n"
+        "   - Write a unified `summary_ar` and add concise 1-line Arabic bullets in `source_additions_ar` stating what each distinct outlet uniquely added (e.g. 'Reuters: أضافت تفاصيل عن...'), strictly grounded in their provided snippets.\n"
+        "   - CRITICAL: NEVER merge two articles merely because they share keywords, countries, or a general topic. Only merge when they clearly report the exact same specific event.\n"
+        "4. STRICT SOURCE DIVERSITY: NEVER pick more than 2 primary stories (`id`) from the same outlet across the entire briefing. "
         "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
         "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
-        "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
-        "6. Identify the single most consequential story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
-        "7. STRICT GROUNDING: Base every summary, bullet, and `why_it_matters_ar` ONLY on the provided title and snippet. "
+        "5. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
+        "6. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
+        "7. Identify the single highest-impact story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
+        "8. STRICT GROUNDING: Base every summary, bullet, `source_additions_ar`, and `why_it_matters_ar` ONLY on the provided titles and snippets. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "8. Order the returned items with all 'regional' items first (grouped by watch_file order), followed by 'global' items.\n"
-        "9. Only reference numeric IDs that exist in the input list."
+        "9. Order the returned items with all 'regional' items first (grouped by watch_file order, highest `importance_score` first), followed by 'global' items.\n"
+        "10. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
     for idx, art in enumerate(articles, start=1):
         ts = art.published.strftime("%Y-%m-%d %H:%M UTC")
+        score_meta = f" | Score: {int(round(art.quality_score))}" if art.quality_score > 0 else ""
         wf_meta = f" | Watch: {', '.join(art.watch_files)}" if art.watch_files else ""
-        block = f"[{idx}] ({art.source} | {ts}{wf_meta}) {art.title}"
+        block = f"[{idx}] ({art.source} | {ts}{score_meta}{wf_meta}) {art.title}"
         if art.snippet:
             block += f"\n    Snippet: {art.snippet}"
         lines.append(block)
@@ -883,6 +985,30 @@ def format_digest_messages(
         valid_items.append((item, art))
         selected_articles.append(art)
 
+    # Resolve validated related_ids per item: only valid unseen candidate IDs from DIFFERENT outlets
+    # that are not already selected as another primary story.
+    related_map: dict[int, list[Article]] = {}
+    claimed_related_ids: set[int] = set()
+    for item, primary_art in valid_items:
+        rel_arts: list[Article] = []
+        seen_outlets: set[str] = {primary_art.source.lower()}
+        for rid in item.related_ids:
+            if (
+                rid == item.id
+                or rid in used_ids
+                or rid in claimed_related_ids
+                or not (1 <= rid <= len(articles))
+            ):
+                continue
+            cand = articles[rid - 1]
+            outlet_key = cand.source.lower()
+            if outlet_key in seen_outlets:
+                continue
+            seen_outlets.add(outlet_key)
+            claimed_related_ids.add(rid)
+            rel_arts.append(cand)
+        related_map[item.id] = rel_arts
+
     top_id = digest.top_story_id
     has_valid_top = top_id is not None and any(item.id == top_id for item, _ in valid_items)
 
@@ -898,7 +1024,12 @@ def format_digest_messages(
         else:
             global_items.append((item, art))
 
-    def _render_block(num: int | None, item: DigestItem, art: Article, *, include_why: bool = False) -> tuple[str, Article]:
+    def _sort_by_importance(pool: list[tuple[DigestItem, Article]]) -> list[tuple[DigestItem, Article]]:
+        # Python's sort is stable, so ties preserve original editorial order.
+        return sorted(pool, key=lambda pair: pair[0].importance_score, reverse=True)
+
+    def _render_block(num: int | None, item: DigestItem, art: Article, *, include_why: bool = False) -> tuple[str, list[Article]]:
+        rel_arts = related_map.get(item.id, [])
         safe_title = html.escape(art.title)
         safe_source = html.escape(art.source)
         safe_tag = html.escape(item.tag_ar.strip())
@@ -907,24 +1038,48 @@ def format_digest_messages(
         safe_link = html.escape(art.link, quote=True)
 
         title_line = f"<b>{num}. {safe_title}</b>" if num is not None else f"<b>{safe_title}</b>"
-        meta_line = f"🏷 <i>{safe_source}</i> · <b>[{safe_tag}]</b>" if safe_tag else f"🏷 <i>{safe_source}</i>"
+        if rel_arts:
+            extra_lbl = "مصدر آخر" if len(rel_arts) == 1 else f"{len(rel_arts)} مصادر أخرى"
+            source_part = f"🏷 <i>{safe_source}</i> + <b>{extra_lbl}</b>"
+        else:
+            source_part = f"🏷 <i>{safe_source}</i>"
+        meta_line = f"{source_part} · <b>[{safe_tag}]</b>" if safe_tag else source_part
+
         block_lines = [title_line, meta_line]
         if safe_summary:
             block_lines.append(safe_summary)
+
+        if rel_arts:
+            additions = [a.strip().lstrip("•- ").strip() for a in item.source_additions_ar if a and a.strip()][:4]
+            if additions:
+                block_lines.append("🧩 <b>ما أضافته المصادر:</b>")
+                for add_line in additions:
+                    block_lines.append(f"• {html.escape(add_line)}")
+
         if include_why and safe_why:
             block_lines.append(f"💡 <b>لماذا يهم؟</b> {safe_why}")
-        block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
-        return "\n".join(block_lines), art
 
-    sections: list[tuple[str, Article | None]] = [(header, None)]
+        if rel_arts:
+            link_parts = [f"<a href=\"{safe_link}\">{safe_source}</a>"]
+            for rel in rel_arts:
+                r_link = html.escape(rel.link, quote=True)
+                r_src = html.escape(rel.source)
+                link_parts.append(f"<a href=\"{r_link}\">{r_src}</a>")
+            block_lines.append("🔗 المصادر: " + " · ".join(link_parts))
+        else:
+            block_lines.append(f"🔗 <a href=\"{safe_link}\">اقرأ التقرير</a>")
+
+        return "\n".join(block_lines), [art, *rel_arts]
+
+    sections: list[tuple[str, list[Article]]] = [(header, [])]
     if top_story_item is not None:
-        sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", None))
+        sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", []))
         sections.append(_render_block(None, top_story_item[0], top_story_item[1], include_why=True))
 
     has_watch_files = any(item.watch_file.strip() for item, _ in regional_items)
 
     if regional_items:
-        sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", None))
+        sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", []))
         if has_watch_files:
             grouped: dict[str, list[tuple[DigestItem, Article]]] = {}
             unmatched: list[tuple[DigestItem, Article]] = []
@@ -944,32 +1099,32 @@ def format_digest_messages(
                     ordered_names.append(name)
 
             for name in ordered_names:
-                sections.append((f"📌 <b>{html.escape(name)}</b>", None))
-                for num, (item, art) in enumerate(grouped[name], start=1):
+                sections.append((f"📌 <b>{html.escape(name)}</b>", []))
+                for num, (item, art) in enumerate(_sort_by_importance(grouped[name]), start=1):
                     sections.append(_render_block(num, item, art))
 
             if unmatched:
-                sections.append(("📌 <b>أخبار إقليمية أخرى</b>", None))
-                for num, (item, art) in enumerate(unmatched, start=1):
+                sections.append(("📌 <b>أخبار إقليمية أخرى</b>", []))
+                for num, (item, art) in enumerate(_sort_by_importance(unmatched), start=1):
                     sections.append(_render_block(num, item, art))
         else:
-            for num, (item, art) in enumerate(regional_items, start=1):
+            for num, (item, art) in enumerate(_sort_by_importance(regional_items), start=1):
                 sections.append(_render_block(num, item, art))
 
     if global_items:
-        sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", None))
-        for num, (item, art) in enumerate(global_items, start=1):
+        sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", []))
+        for num, (item, art) in enumerate(_sort_by_importance(global_items), start=1):
             sections.append(_render_block(num, item, art))
 
     chunks: list[tuple[str, list[Article]]] = []
     current_text = ""
     current_articles: list[Article] = []
-    for part, art in sections:
+    for part, arts_in_part in sections:
         candidate = f"{current_text}\n\n{part}" if current_text else part
         if len(candidate) <= TELEGRAM_MAX_LEN:
             current_text = candidate
-            if art is not None:
-                current_articles.append(art)
+            if arts_in_part:
+                current_articles.extend(arts_in_part)
         else:
             if current_text:
                 chunks.append((current_text, current_articles))
@@ -980,7 +1135,7 @@ def format_digest_messages(
                 current_text = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
             else:
                 current_text = part
-            current_articles = [art] if art is not None else []
+            current_articles = list(arts_in_part)
     if current_text:
         chunks.append((current_text, current_articles))
 
