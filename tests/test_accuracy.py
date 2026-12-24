@@ -216,6 +216,25 @@ class AccuracyUpgradesTest(unittest.TestCase):
             full_text.index("📌 <b>مصر: سياسة واقتصاد</b>"),
         )
 
+    def test_select_balanced_candidates_interleaves_sources_round_robin(self) -> None:
+        # 5 rapid updates from OutletA + 1 slightly older article each from Reuters and The Guardian
+        articles = [
+            _make_article(i, regional=True, source="OutletA", minutes_ago=i)
+            for i in range(5)
+        ] + [
+            _make_article(10, regional=True, source="Reuters", minutes_ago=30),
+            _make_article(11, regional=True, source="The Guardian", minutes_ago=40),
+        ]
+        cfg = {
+            "max_per_source": 5,
+            "max_candidates_for_ai": 20,
+            "max_regional_candidates": 20,
+            "max_global_candidates": 10,
+        }
+        selected = bot.select_balanced_candidates(articles, cfg)
+        top3_sources = {a.source for a in selected[:3]}
+        self.assertEqual(top3_sources, {"OutletA", "Reuters", "The Guardian"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

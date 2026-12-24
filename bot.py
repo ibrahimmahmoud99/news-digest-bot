@@ -400,8 +400,32 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
                 counts[art.source] = c + 1
         return out
 
-    reg_pool = _cap_source(regional_all)
-    glob_pool = _cap_source(global_all)
+    def _interleave_by_source(pool: list[Article]) -> list[Article]:
+        buckets: dict[str, list[Article]] = {}
+        for art in pool:
+            buckets.setdefault(art.source, []).append(art)
+        # Order sources by their top article's watch-file match & recency so wires/international
+        # outlets matching watch files appear in round 1 alongside regional outlets.
+        source_order = sorted(
+            buckets.keys(),
+            key=lambda s: (bool(buckets[s][0].watch_files), buckets[s][0].published),
+            reverse=True,
+        )
+        interleaved: list[Article] = []
+        round_idx = 0
+        while True:
+            added = False
+            for src in source_order:
+                if round_idx < len(buckets[src]):
+                    interleaved.append(buckets[src][round_idx])
+                    added = True
+            if not added:
+                break
+            round_idx += 1
+        return interleaved
+
+    reg_pool = _interleave_by_source(_cap_source(regional_all))
+    glob_pool = _interleave_by_source(_cap_source(global_all))
 
     selected_reg = reg_pool[:reg_quota]
     selected_glob = glob_pool[:glob_quota]
@@ -607,7 +631,9 @@ def summarize_with_gemini(
         f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories.\n"
         "   Prioritize regional stories with high political, diplomatic, security, or economic impact.\n"
         "2. Deduplicate: if multiple outlets cover the exact same event, pick only ONE (prefer the one with the richest snippet).\n"
-        "3. Source diversity: avoid picking more than 2 stories from the same outlet unless necessary, and highlight significant Egypt & Levant developments alongside wider regional news.\n"
+        "3. STRICT SOURCE DIVERSITY: NEVER pick more than 2 stories from the same outlet across the entire briefing. "
+        "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
+        "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
         "4. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
         "5. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max).\n"
         "6. STRICT GROUNDING: Base every summary ONLY on the provided title and snippet. "
