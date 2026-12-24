@@ -54,10 +54,10 @@ jobs:
       - name: Save bot state and health history
         if: ${{ always() && !cancelled() && inputs.dry_run != true }}
         run: |
-          if [ -n "$(git status --porcelain state/seen.json state/feed_health.json state/run_history.json)" ]; then
+          if [ -n "$(git status --porcelain state/seen.json state/feed_health.json state/run_history.json state/source_metrics.json)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state/seen.json state/feed_health.json state/run_history.json
+            git add state/seen.json state/feed_health.json state/run_history.json state/source_metrics.json
             git commit -m "chore: update bot state and health [skip ci]"
             git pull --rebase origin main
             git push
