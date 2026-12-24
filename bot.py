@@ -25,6 +25,8 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "state" / "seen.json"
+FEED_HEALTH_PATH = BASE_DIR / "state" / "feed_health.json"
+RUN_HISTORY_PATH = BASE_DIR / "state" / "run_history.json"
 ENV_PATH = BASE_DIR / ".env"
 
 TELEGRAM_MAX_LEN = 3900
@@ -273,6 +275,11 @@ class FetchStats:
     failed_feeds: list[str]
     empty_feeds: list[str]
     elapsed_s: float
+    feed_outcomes: dict[str, tuple[str, str, str]] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.feed_outcomes is None:
+            self.feed_outcomes = {}
 
 
 # Google News throttles bursts from a single IP, so cap concurrent requests to it
@@ -477,6 +484,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
     by_key: dict[str, Article] = {}
     failed_feeds: list[str] = []
     empty_feeds: list[str] = []
+    feed_outcomes: dict[str, tuple[str, str, str]] = {}
     ok_feeds = 0
 
     for res in results:
@@ -488,14 +496,17 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         if res.error is not None:
             log.warning("Failed to fetch feed %s: %s", label, res.error)
             failed_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "failed", res.error[:200])
             continue
 
         ok_feeds += 1
         if not res.entries:
             log.warning("Feed returned 0 entries: %s", label)
             empty_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "empty", "")
             continue
 
+        feed_outcomes[res.feed_url] = (label, "ok", "")
         log.info("Fetched %d entries from %s", len(res.entries), label)
 
         for entry in res.entries:
@@ -554,6 +565,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         failed_feeds=failed_feeds,
         empty_feeds=empty_feeds,
         elapsed_s=time.monotonic() - t0,
+        feed_outcomes=feed_outcomes,
     )
     return selected_candidates, stats
 
@@ -1013,6 +1025,227 @@ def send_telegram_chunks(
     return sent_parts, saved_articles
 
 
+def load_feed_health() -> dict[str, dict]:
+    if not FEED_HEALTH_PATH.exists():
+        return {}
+    try:
+        data = json.loads(FEED_HEALTH_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except json.JSONDecodeError:
+        log.warning("state/feed_health.json was invalid JSON; starting fresh.")
+        return {}
+
+
+def save_feed_health(health: dict[str, dict]) -> None:
+    FEED_HEALTH_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = FEED_HEALTH_PATH.with_suffix(".json.tmp")
+    tmp_path.write_text(
+        json.dumps(health, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    tmp_path.replace(FEED_HEALTH_PATH)
+
+
+def update_feed_health(
+    health: dict[str, dict],
+    stats: FetchStats,
+    now_iso: str | None = None,
+) -> dict[str, dict]:
+    ts = now_iso or datetime.now(timezone.utc).isoformat()
+    updated: dict[str, dict] = {}
+    for feed_url, (label, status, error) in stats.feed_outcomes.items():
+        prev = health.get(feed_url, {}) if isinstance(health.get(feed_url), dict) else {}
+        prev_fail = int(prev.get("consecutive_failures", 0))
+        prev_empty = int(prev.get("consecutive_empty", 0))
+        last_ok_ts = str(prev.get("last_ok_ts", ""))
+
+        if status == "ok":
+            entry = {
+                "label": label,
+                "last_status": "ok",
+                "consecutive_failures": 0,
+                "consecutive_empty": 0,
+                "last_ok_ts": ts,
+                "last_error": "",
+            }
+        elif status == "empty":
+            entry = {
+                "label": label,
+                "last_status": "empty",
+                "consecutive_failures": 0,
+                "consecutive_empty": prev_empty + 1,
+                "last_ok_ts": last_ok_ts,
+                "last_error": "",
+            }
+        else:
+            entry = {
+                "label": label,
+                "last_status": "failed",
+                "consecutive_failures": prev_fail + 1,
+                "consecutive_empty": prev_empty,
+                "last_ok_ts": last_ok_ts,
+                "last_error": error,
+            }
+        updated[feed_url] = entry
+    return updated
+
+
+def get_unhealthy_feeds(health: dict[str, dict], threshold: int = 3) -> list[dict]:
+    unhealthy: list[dict] = []
+    for feed_url, entry in sorted(health.items()):
+        if not isinstance(entry, dict):
+            continue
+        fails = int(entry.get("consecutive_failures", 0))
+        empties = int(entry.get("consecutive_empty", 0))
+        if fails >= threshold or empties >= threshold:
+            unhealthy.append({"url": feed_url, **entry})
+    return unhealthy
+
+
+def load_run_history() -> list[dict]:
+    if not RUN_HISTORY_PATH.exists():
+        return []
+    try:
+        data = json.loads(RUN_HISTORY_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except json.JSONDecodeError:
+        log.warning("state/run_history.json was invalid JSON; starting fresh.")
+        return []
+
+
+def save_run_history(history: list[dict], limit: int = 60) -> None:
+    RUN_HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    trimmed = history[-max(1, limit):]
+    tmp_path = RUN_HISTORY_PATH.with_suffix(".json.tmp")
+    tmp_path.write_text(
+        json.dumps(trimmed, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    tmp_path.replace(RUN_HISTORY_PATH)
+
+
+def build_run_record(
+    *,
+    status: str,
+    mode: str,
+    fetch_stats: FetchStats,
+    unhealthy_feeds: list[dict],
+    candidates: int,
+    selected: int,
+    primary_model: str,
+    used_model: str,
+    gemini_elapsed_s: float,
+    total_elapsed_s: float,
+    error: str = "",
+    now_iso: str | None = None,
+) -> dict:
+    used_fallback = bool(used_model and used_model != primary_model)
+    return {
+        "ts": now_iso or datetime.now(timezone.utc).isoformat(),
+        "status": status,
+        "mode": mode,
+        "feeds_ok": fetch_stats.ok_feeds,
+        "feeds_total": fetch_stats.total_feeds,
+        "failed_feeds": list(fetch_stats.failed_feeds),
+        "empty_feeds": list(fetch_stats.empty_feeds),
+        "unhealthy_feeds": [str(f.get("label", f.get("url", ""))) for f in unhealthy_feeds],
+        "candidates": candidates,
+        "selected": selected,
+        "primary_model": primary_model,
+        "used_model": used_model,
+        "used_fallback": used_fallback,
+        "fetch_s": round(fetch_stats.elapsed_s, 1),
+        "gemini_s": round(gemini_elapsed_s, 1),
+        "total_s": round(total_elapsed_s, 1),
+        "error": error[:300],
+    }
+
+
+def render_github_step_summary(
+    record: dict,
+    history: list[dict],
+    unhealthy_feeds: list[dict],
+    threshold: int = 3,
+) -> str:
+    status_badges = {
+        "ok": "✅ نجح",
+        "degraded-headlines-only": "⚠️ وضع الطوارئ (عناوين فقط)",
+        "no-articles": "ℹ️ لا توجد أخبار جديدة",
+        "failed": "❌ فشل",
+    }
+    status_label = status_badges.get(record["status"], record["status"])
+
+    used_model = record.get("used_model") or "—"
+    if record["status"] == "degraded-headlines-only":
+        model_label = f"`{used_model}` (⚠️ كل نماذج AI تعذّرت)"
+    elif record.get("used_fallback"):
+        model_label = f"`{used_model}` (⚠️ نموذج احتياطي بدل `{record['primary_model']}`)"
+    elif used_model != "—":
+        model_label = f"`{used_model}` (✅ الأساسي)"
+    else:
+        model_label = "—"
+
+    lines = [
+        "## 🩺 مركز مراقبة صحة News Digest Bot",
+        "",
+        "| المؤشر | القيمة |",
+        "|---|---|",
+        f"| **الحالة** | {status_label} (`{record['mode']}`) |",
+        f"| **المصادر المستجيبة** | **{record['feeds_ok']} / {record['feeds_total']}** (فشل: {len(record['failed_feeds'])} · فارغ: {len(record['empty_feeds'])}) |",
+        f"| **الأخبار المجمّعة ← المختارة** | **{record['candidates']}** ← **{record['selected']}** |",
+        f"| **نموذج Gemini** | {model_label} |",
+        f"| **الزمن** | جلب `{record['fetch_s']}s` · تلخيص `{record['gemini_s']}s` · الإجمالي `{record['total_s']}s` |",
+    ]
+
+    if record.get("error"):
+        lines.extend(["", f"> **الخطأ:** `{record['error']}`"])
+
+    if record["failed_feeds"]:
+        lines.extend(["", f"**مصادر فشلت في هذا التشغيل:** {', '.join(record['failed_feeds'])}"])
+    if unhealthy_feeds:
+        lines.extend(["", f"### ⚠️ مصادر متعثّرة (≥ {threshold} مرات متتالية)"])
+        for item in unhealthy_feeds[:10]:
+            lbl = item.get("label", item.get("url", "unknown"))
+            fails = int(item.get("consecutive_failures", 0))
+            empties = int(item.get("consecutive_empty", 0))
+            detail = f"فشل {fails} مرات" if fails >= threshold else f"فارغ {empties} مرات"
+            lines.append(f"- **{lbl}**: {detail}")
+
+    recent = history[-5:]
+    if recent:
+        lines.extend([
+            "",
+            "### 📊 آخر التشغيلات",
+            "",
+            "| الوقت (UTC) | الحالة | المصادر | الأخبار | النموذج | احتياطي؟ | الزمن |",
+            "|---|---|---|---|---|---|---|",
+        ])
+        for r in reversed(recent):
+            ts_short = str(r.get("ts", ""))[:16].replace("T", " ")
+            st = status_badges.get(str(r.get("status", "")), str(r.get("status", "")))
+            feeds = f"{r.get('feeds_ok', 0)}/{r.get('feeds_total', 0)}"
+            arts = f"{r.get('candidates', 0)}→{r.get('selected', 0)}"
+            mdl = f"`{r.get('used_model') or '—'}`"
+            fb = "⚠️ نعم" if r.get("used_fallback") else "لا"
+            tot = f"{r.get('total_s', 0)}s"
+            lines.append(f"| {ts_short} | {st} | {feeds} | {arts} | {mdl} | {fb} | {tot} |")
+
+    return "\n".join(lines) + "\n"
+
+
+def write_github_step_summary(markdown: str) -> bool:
+    summary_path = (os.environ.get("GITHUB_STEP_SUMMARY") or "").strip()
+    if not summary_path:
+        return False
+    try:
+        with Path(summary_path).open("a", encoding="utf-8") as fh:
+            fh.write(markdown)
+        return True
+    except OSError as exc:
+        log.warning("Could not write GITHUB_STEP_SUMMARY (non-fatal): %s", exc)
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch, summarize, and send a bilingual news digest to Telegram.")
     parser.add_argument("--dry-run", action="store_true", help="Run Gemini summarization and print output without sending to Telegram or saving state.")
@@ -1023,8 +1256,17 @@ def main() -> int:
     load_dotenv_if_present()
     config = load_config()
     seen = load_seen(int(config.get("seen_retention_days", 7)))
+    feed_health = load_feed_health()
+    run_history = load_run_history()
+    alert_threshold = int(config.get("feed_health_alert_threshold", 3))
+    history_limit = int(config.get("run_history_limit", 60))
+    primary_model = str(config.get("model", "gemini-3.5-flash-lite"))
+    mode = "dry-run" if args.dry_run else "live"
 
     articles, fetch_stats = fetch_articles(config, seen)
+    updated_health = update_feed_health(feed_health, fetch_stats)
+    unhealthy_feeds = get_unhealthy_feeds(updated_health, threshold=alert_threshold)
+
     reg_cand = sum(1 for a in articles if a.regional_hint)
     glob_cand = len(articles) - reg_cand
     log.info(
@@ -1040,6 +1282,12 @@ def main() -> int:
         log.warning("Failed feeds (%d): %s", len(fetch_stats.failed_feeds), ", ".join(fetch_stats.failed_feeds))
     if fetch_stats.empty_feeds:
         log.warning("Empty feeds (%d): %s", len(fetch_stats.empty_feeds), ", ".join(fetch_stats.empty_feeds))
+    if unhealthy_feeds:
+        log.warning(
+            "Persistently unhealthy feeds (>=%d consecutive runs): %s",
+            alert_threshold,
+            ", ".join(str(f.get("label", f.get("url"))) for f in unhealthy_feeds),
+        )
 
     if args.fetch_only:
         for idx, art in enumerate(articles, start=1):
@@ -1050,10 +1298,40 @@ def main() -> int:
                 print(f"     {art.snippet[:140]}...")
         return 0
 
+    def _record_and_summarize(
+        status: str,
+        *,
+        selected_count: int = 0,
+        used_model: str = "",
+        gemini_elapsed: float = 0.0,
+        error: str = "",
+    ) -> None:
+        record = build_run_record(
+            status=status,
+            mode=mode,
+            fetch_stats=fetch_stats,
+            unhealthy_feeds=unhealthy_feeds,
+            candidates=len(articles),
+            selected=selected_count,
+            primary_model=primary_model,
+            used_model=used_model,
+            gemini_elapsed_s=gemini_elapsed,
+            total_elapsed_s=time.monotonic() - t_start,
+            error=error,
+        )
+        history_view = [*run_history, record]
+        if not args.dry_run:
+            save_feed_health(updated_health)
+            save_run_history(history_view, limit=history_limit)
+        write_github_step_summary(
+            render_github_step_summary(record, history_view, unhealthy_feeds, threshold=alert_threshold)
+        )
+
     if not articles:
         log.info("No new articles found; nothing to send.")
         if not args.dry_run:
             save_seen(seen)
+        _record_and_summarize("no-articles")
         return 0
 
     recent_titles = get_recent_sent_titles(
@@ -1062,58 +1340,83 @@ def main() -> int:
         limit=int(config.get("recent_dedup_limit", 20)),
     )
     run_status = "ok"
+    used_model = ""
+    gemini_elapsed = 0.0
+    selected: list[Article] = []
+
     try:
-        digest, used_model, gemini_elapsed = summarize_with_gemini(
+        try:
+            digest, used_model, gemini_elapsed = summarize_with_gemini(
+                articles,
+                config,
+                recent_sent_titles=recent_titles,
+            )
+        except TransientGeminiError as exc:
+            if not config.get("headlines_fallback_on_transient", True):
+                raise
+            log.warning(
+                "All AI models temporarily unavailable (%s). Falling back to headlines-only digest.",
+                exc,
+            )
+            digest = build_fallback_headlines_digest(articles, config)
+            used_model = "headlines-only-fallback"
+            gemini_elapsed = 0.0
+            run_status = "degraded-headlines-only"
+
+        watch_files_order = [
+            str(wf["name"]).strip()
+            for wf in config.get("watch_files", [])
+            if isinstance(wf, dict) and str(wf.get("name", "")).strip()
+        ]
+        chunks, selected = format_digest_messages(
+            digest,
             articles,
-            config,
-            recent_sent_titles=recent_titles,
+            int(config.get("timezone_offset_hours", 3)),
+            watch_files_order=watch_files_order,
         )
-    except TransientGeminiError as exc:
-        if not config.get("headlines_fallback_on_transient", True):
-            raise
-        log.warning(
-            "All AI models temporarily unavailable (%s). Falling back to headlines-only digest.",
-            exc,
+
+        if not selected:
+            log.info("Gemini (%s) selected 0 articles; nothing to send.", used_model)
+            _record_and_summarize("no-articles", used_model=used_model, gemini_elapsed=gemini_elapsed)
+            return 0
+
+        if args.dry_run:
+            for idx, (msg, chunk_articles) in enumerate(chunks, start=1):
+                print(f"\n===== MESSAGE {idx}/{len(chunks)} ({len(chunk_articles)} articles) =====\n")
+                print(msg)
+        else:
+            sent_parts, saved_articles = send_telegram_chunks(chunks, seen)
+            log.info("Completed Telegram delivery: %d/%d chunks sent, %d articles saved to state/seen.json.", sent_parts, len(chunks), saved_articles)
+    except Exception as exc:
+        _record_and_summarize(
+            "failed",
+            selected_count=len(selected),
+            used_model=used_model,
+            gemini_elapsed=gemini_elapsed,
+            error=str(exc),
         )
-        digest = build_fallback_headlines_digest(articles, config)
-        used_model = "headlines-only-fallback"
-        gemini_elapsed = 0.0
-        run_status = "degraded-headlines-only"
-    watch_files_order = [
-        str(wf["name"]).strip()
-        for wf in config.get("watch_files", [])
-        if isinstance(wf, dict) and str(wf.get("name", "")).strip()
-    ]
-    chunks, selected = format_digest_messages(
-        digest,
-        articles,
-        int(config.get("timezone_offset_hours", 3)),
-        watch_files_order=watch_files_order,
+        raise
+
+    _record_and_summarize(
+        run_status,
+        selected_count=len(selected),
+        used_model=used_model,
+        gemini_elapsed=gemini_elapsed,
     )
 
-    if not selected:
-        log.info("Gemini (%s) selected 0 articles; nothing to send.", used_model)
-        return 0
-
-    if args.dry_run:
-        for idx, (msg, chunk_articles) in enumerate(chunks, start=1):
-            print(f"\n===== MESSAGE {idx}/{len(chunks)} ({len(chunk_articles)} articles) =====\n")
-            print(msg)
-    else:
-        sent_parts, saved_articles = send_telegram_chunks(chunks, seen)
-        log.info("Completed Telegram delivery: %d/%d chunks sent, %d articles saved to state/seen.json.", sent_parts, len(chunks), saved_articles)
-
     log.info(
-        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | candidates=%d | selected=%d | model=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
+        "RUN SUMMARY | status=%s | mode=%s | feeds=%d/%d | failed=%d | empty=%d | unhealthy=%d | candidates=%d | selected=%d | model=%s | fallback=%s | fetch=%.1fs | gemini=%.1fs | total=%.1fs",
         run_status,
-        "dry-run" if args.dry_run else "live",
+        mode,
         fetch_stats.ok_feeds,
         fetch_stats.total_feeds,
         len(fetch_stats.failed_feeds),
         len(fetch_stats.empty_feeds),
+        len(unhealthy_feeds),
         len(articles),
         len(selected),
         used_model,
+        used_model != primary_model,
         fetch_stats.elapsed_s,
         gemini_elapsed,
         time.monotonic() - t_start,
