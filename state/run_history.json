@@ -1,0 +1,21 @@
+[
+  {
+    "ts": "2026-12-24T20:16:55.870593+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 138,
+    "selected": 12,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 11.0,
+    "gemini_s": 7.8,
+    "total_s": 19.7,
+    "error": ""
+  }
+]
