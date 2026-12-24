@@ -175,6 +175,47 @@ class AccuracyUpgradesTest(unittest.TestCase):
         self.assertEqual(sum(1 for a in selected if a.snippet), 3)
         self.assertEqual(sum(1 for a in selected if a.is_direct_link), 3)
 
+    def test_watch_files_matching_and_grouped_formatting(self) -> None:
+        cfg = {
+            "watch_files": [
+                {"name": "إيران وإسرائيل", "max": 3, "keywords": ["iran", "hormuz"]},
+                {"name": "مصر: سياسة واقتصاد", "max": 3, "keywords": ["egypt", "suez"]},
+            ]
+        }
+        patterns = bot.compile_watch_file_patterns(cfg)
+        self.assertEqual(len(patterns), 2)
+        self.assertTrue(patterns[0][2].search("Iran warns on Strait of Hormuz shipping"))
+        self.assertTrue(patterns[1][2].search("Egypt boosts Suez Canal revenues"))
+
+        arts = [
+            _make_article(1, regional=True, source="Ahram Online"),
+            _make_article(2, regional=True, source="Reuters"),
+            _make_article(3, regional=False, source="BBC"),
+        ]
+        digest = bot.NewsDigest(
+            headline_ar="ملخص النشرة",
+            items=[
+                bot.DigestItem(id=1, category="regional", watch_file="مصر: سياسة واقتصاد", summary_ar="ملخص مصر"),
+                bot.DigestItem(id=2, category="regional", watch_file="إيران وإسرائيل", summary_ar="ملخص إيران"),
+                bot.DigestItem(id=3, category="global", watch_file="", summary_ar="ملخص عالمي"),
+            ],
+        )
+        chunks, selected = bot.format_digest_messages(
+            digest,
+            arts,
+            tz_offset_hours=3,
+            watch_files_order=["إيران وإسرائيل", "مصر: سياسة واقتصاد"],
+        )
+        self.assertEqual(len(selected), 3)
+        full_text = "\n".join(text for text, _ in chunks)
+        self.assertIn("📌 <b>إيران وإسرائيل</b>", full_text)
+        self.assertIn("📌 <b>مصر: سياسة واقتصاد</b>", full_text)
+        # Configured order should be respected: Iran before Egypt
+        self.assertLess(
+            full_text.index("📌 <b>إيران وإسرائيل</b>"),
+            full_text.index("📌 <b>مصر: سياسة واقتصاد</b>"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

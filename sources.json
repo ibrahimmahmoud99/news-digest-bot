@@ -33,6 +33,13 @@
     "houthi", "red sea", "sudan", "khartoum", "libya", "tunisia", "algeria", "morocco",
     "arab", "gulf", "opec"
   ],
+  "watch_files": [
+    {"name": "إيران وإسرائيل", "max": 3, "keywords": ["iran", "tehran", "irgc", "hormuz", "nuclear"]},
+    {"name": "فلسطين وإسرائيل", "max": 3, "keywords": ["gaza", "west bank", "hamas", "palestinian", "jerusalem"]},
+    {"name": "السعودية واليمن", "max": 2, "keywords": ["yemen", "houthi", "saudi", "sanaa", "aden"]},
+    {"name": "مصر: سياسة واقتصاد", "max": 3, "keywords": ["egypt", "cairo", "sisi", "egyptian pound", "suez"]},
+    {"name": "سوريا ولبنان والعراق والنقاط الساخنة", "max": 3, "keywords": ["syria", "lebanon", "hezbollah", "iraq", "sudan", "libya"]}
+  ],
   "sources": [
     {
       "name": "Al-Monitor",
