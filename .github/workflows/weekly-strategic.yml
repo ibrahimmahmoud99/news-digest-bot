@@ -4,6 +4,12 @@ on:
   schedule:
     # Every Friday at 15:00 UTC (6:00 PM UTC+3)
     - cron: "0 15 * * 5"
+  pull_request:
+    paths:
+      - "strategic_weekly.py"
+      - "strategic_sources.json"
+      - "tests/test_strategic_weekly.py"
+      - ".github/workflows/weekly-strategic.yml"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -16,7 +22,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: weekly-strategic-brief
+  group: weekly-strategic-brief-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -45,14 +51,14 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.dry_run }}" = "true" ]; then
             python strategic_weekly.py --dry-run
           else
             python strategic_weekly.py
           fi
 
       - name: Save weekly strategic state
-        if: ${{ !cancelled() && inputs.dry_run != true }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.dry_run != true }}
         run: |
           if [ -n "$(git status --porcelain state/strategic_seen.json)" ]; then
             git config user.name "github-actions[bot]"
