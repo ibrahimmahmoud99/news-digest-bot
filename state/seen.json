@@ -21,6 +21,11 @@
   "0856d19183d7fe08": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
   },
+  "0869e6a1b9bac638": {
+    "source": "Al Jazeera",
+    "title": "In call with Macron, Iranian president rejects cyberattack accusations",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
   "090efc353902b11b": {
     "source": "AP News",
     "title": "Mohamed Mounir, renowned Egyptian singer who brought Nubian culture into the mainstream, dies at 72",
@@ -43,6 +48,11 @@
     "source": "France 24",
     "title": "Bethlehem celebrates Christmas with hopes for better future in occupied West Bank",
     "ts": "2026-12-24T15:58:21.573233+00:00"
+  },
+  "12d15777e56a25e5": {
+    "source": "Middle East Eye",
+    "title": "Report: Israeli military data shows it choked off aid to Gaza in breach of Trump plan",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
   },
   "141bcc2515fa9081": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
@@ -290,6 +300,11 @@
     "title": "Saddam Haftar replaces father as eastern Libya's army chief",
     "ts": "2026-12-21T23:55:20.238661+00:00"
   },
+  "6b2c383eeac83e8e": {
+    "source": "Al Jazeera",
+    "title": "Libya’s eastern commander hands military command to son in succession move",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
   "6ca39529c377289b": {
     "source": "BBC",
     "title": "Israeli strikes in Gaza kill seven, health officials say, after Eisenkot meets Board of Peace",
@@ -361,6 +376,11 @@
   "8333e8a4e9aab01f": {
     "ts": "2026-12-19T00:03:24.051110+00:00"
   },
+  "8338f13920de2171": {
+    "source": "The Guardian",
+    "title": "Trump says he will approve crackdown on Chinese access to advanced AI chips",
+    "ts": "2026-12-25T00:54:18.525429+00:00"
+  },
   "8369abb190289b0d": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
@@ -413,6 +433,11 @@
     "source": "Reuters",
     "title": "US House approves broad chips export-control legislation, sends bill to Trump",
     "ts": "2026-12-21T23:55:20.639000+00:00"
+  },
+  "95206efa56241035": {
+    "source": "Reuters",
+    "title": "US, China agree to extend trade truce for six months despite chip tensions",
+    "ts": "2026-12-25T00:54:18.525429+00:00"
   },
   "980a2eca372ae9f6": {
     "ts": "2026-12-18T17:04:27.020727+00:00"
@@ -493,6 +518,11 @@
   "a923e8c6ba09572d": {
     "ts": "2026-12-19T21:19:09.521103+00:00"
   },
+  "aa42801497d4632b": {
+    "source": "The National",
+    "title": "One million trapped by fighting in Yemen’s Taiz, says UN chief",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
   "aa5c5ef546e1481c": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
@@ -523,6 +553,11 @@
     "source": "France 24",
     "title": "UN gives final approval to Catherine Pollard as caretaker secretary-general",
     "ts": "2026-12-23T21:28:34.976866+00:00"
+  },
+  "b15291d938bd38d4": {
+    "source": "Financial Times",
+    "title": "Russia and Ukraine largely observe holiday ceasefire",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
   },
   "b16fe443dd12124c": {
     "source": "France 24",
@@ -623,6 +658,11 @@
   "cd087e69aba2a542": {
     "ts": "2026-12-19T00:03:24.051110+00:00"
   },
+  "cd338507d91e4ddd": {
+    "source": "Al-Monitor",
+    "title": "Libya's Khalifa Haftar hands command over divided country's east to his son",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
   "ce36d6c51df54068": {
     "ts": "2026-12-20T14:58:54.363221+00:00"
   },
@@ -634,6 +674,11 @@
   "d174cc191f9dac51": {
     "ts": "2026-12-18T19:54:32.930521+00:00"
   },
+  "d1e01f3950de3cf3": {
+    "source": "Al-Monitor",
+    "title": "Pope hopes 'peace of Christmas' will spread around the world",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
   "d2e0ea31acbf4205": {
     "source": "Mada Masr",
     "title": "Agricultural research at risk amid transfer of staff, assets to Future of Egypt",
@@ -641,6 +686,11 @@
   },
   "d32ec0de2290f1a4": {
     "ts": "2026-12-18T19:11:47.586224+00:00"
+  },
+  "d3e40e9180fea252": {
+    "source": "Financial Times",
+    "title": "Trump set to impose export controls on AI chips to China",
+    "ts": "2026-12-25T00:54:18.525429+00:00"
   },
   "d877f53920ed89d8": {
     "source": "Al-Monitor",
@@ -659,6 +709,11 @@
     "source": "France 24",
     "title": "France to get accelerated access to pancreatic cancer treatment Rasonque",
     "ts": "2026-12-24T20:16:55.868849+00:00"
+  },
+  "dab51d7b65e824cf": {
+    "source": "France 24",
+    "title": "Ukraine: Christmas ceasefire begins after deadly Russian attacks",
+    "ts": "2026-12-25T00:54:18.125891+00:00"
   },
   "db611f9b331e92a5": {
     "ts": "2026-12-18T19:54:32.930521+00:00"
@@ -679,6 +734,11 @@
   },
   "e4b9491912edc7a7": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
+  },
+  "e662a98bb5042190": {
+    "source": "WSJ",
+    "title": "U.S., China Extend Trade Truce to July",
+    "ts": "2026-12-25T00:54:18.525429+00:00"
   },
   "e79f3a6352ddb931": {
     "source": "France 24",

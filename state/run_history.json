@@ -17,5 +17,45 @@
     "gemini_s": 7.8,
     "total_s": 19.7,
     "error": ""
+  },
+  {
+    "ts": "2026-12-25T00:54:20.819540+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 135,
+    "selected": 7,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 9.9,
+    "gemini_s": 5.5,
+    "total_s": 18.7,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 7,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة وموجزة لأهم التطورات الدولية مثل هدنة أعياد الميلاد بين روسيا وأوكرانيا.",
+        "خلو النشرة تماماً من الحشو والقصص التافهة مع الالتزام بالعمق الإخباري."
+      ],
+      "missed_stories_ar": [
+        "غياب تغطية الملف المصري بالكامل رغم وجود تقارير متاحة في المسبك."
+      ],
+      "improvements_ar": [
+        "تحسين التوازن الجغرافي من خلال إدراج أخبار تخص الشأن المصري.",
+        "التوسع في تغطية الشؤون الفلسطينية واللبنانية بشكل أكبر مقارنة بالقصص العالمية."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
