@@ -1,0 +1,175 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "fallback_models": [
+    "gemini-3.6-flash",
+    "gemini-4-hydrogen",
+    "gemini-3.1-flash-lite",
+    "gemma-4-31b-it",
+    "gemma-4-26b-a4b-it"
+  ],
+  "gemini_rounds": 3,
+  "gemini_round_delays_s": [20, 45],
+  "gemini_total_budget_s": 360,
+  "timezone_offset_hours": 3,
+  "lookback_days": 10,
+  "seen_retention_days": 30,
+  "max_per_source": 5,
+  "max_candidates_for_ai": 70,
+  "max_snippet_chars": 1200,
+  "max_studies": 7,
+  "content_type_weights": {
+    "research_report": 100,
+    "strategic_analysis": 95,
+    "policy_brief": 80,
+    "expert_commentary": 55,
+    "opinion": 25
+  },
+  "regional_keywords": [
+    "middle east", "mena", "gaza", "israel", "israeli", "palestine", "palestinian", "hamas",
+    "west bank", "iran", "iranian", "tehran", "nuclear", "iraq", "baghdad", "syria", "syrian",
+    "damascus", "lebanon", "lebanese", "beirut", "hezbollah", "jordan", "egypt", "egyptian",
+    "cairo", "suez", "sinai", "saudi", "riyadh", "uae", "emirates", "qatar", "doha", "gulf",
+    "yemen", "houthi", "red sea", "sudan", "libya", "turkey", "ankara", "arab", "opec",
+    "مصر", "غزة", "إسرائيل", "فلسطين", "إيران", "سوريا", "لبنان", "السعودية", "اليمن",
+    "العراق", "السودان", "ليبيا", "الخليج", "تركيا", "الشرق الأوسط", "العالم العربي"
+  ],
+  "sources": [
+    {
+      "name": "Carnegie Middle East Center",
+      "name_ar": "مركز كارنيغي للشرق الأوسط",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "US-affiliated international think tank with Beirut/MENA researchers; liberal-institutionalist & governance lens.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:carnegieendowment.org+(%22Middle+East%22+OR+Diwan+OR+Egypt+OR+Gaza+OR+Iran+OR+Syria+OR+Lebanon+OR+Saudi)+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Al Jazeera Centre for Studies",
+      "name_ar": "مركز الجزيرة للدراسات",
+      "default_content_type": "research_report",
+      "perspective_note": "Doha-based research center affiliated with Al Jazeera Media Network; Arab/Qatari regional lens.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:studies.aljazeera.net+when:14d&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=site:studies.aljazeera.net+when:14d&hl=ar&gl=EG&ceid=EG:ar"
+      ]
+    },
+    {
+      "name": "International Crisis Group",
+      "name_ar": "مجموعة الأزمات الدولية",
+      "default_content_type": "research_report",
+      "perspective_note": "Independent Brussels-based conflict-prevention NGO; field-driven de-escalation and diplomatic lens.",
+      "feeds": [
+        "https://www.crisisgroup.org/rss.xml"
+      ]
+    },
+    {
+      "name": "Chatham House",
+      "name_ar": "تشاتام هاوس",
+      "default_content_type": "research_report",
+      "perspective_note": "UK Royal Institute of International Affairs; British/European diplomatic and multilateral policy lens.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:chathamhouse.org+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Arab Center for Research and Policy Studies",
+      "name_ar": "المركز العربي للأبحاث ودراسة السياسات",
+      "default_content_type": "research_report",
+      "perspective_note": "Doha/Washington Arab academic & policy research center (ACRPS); Arab-centric critical & democratic governance lens.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=(site:dohainstitute.org+OR+site:arabcenterdc.org)+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Al-Ahram Center for Political and Strategic Studies",
+      "name_ar": "مركز الأهرام للدراسات السياسية والاستراتيجية",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "Cairo-based Egyptian strategic research center (ACPSS); reflects mainstream Egyptian national-security & state-policy framing.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:acpss.ahram.org.eg+when:14d&hl=ar&gl=EG&ceid=EG:ar"
+      ]
+    },
+    {
+      "name": "TIMEP",
+      "name_ar": "معهد التحرير لسياسات الشرق الأوسط",
+      "default_content_type": "policy_brief",
+      "perspective_note": "Washington-based MENA policy institute focusing on governance, rights, and socioeconomic transitions in Egypt & the Levant.",
+      "feeds": [
+        "https://timep.org/feed/"
+      ]
+    },
+    {
+      "name": "CSIS",
+      "name_ar": "مركز الدراسات الاستراتيجية والدولية (CSIS)",
+      "default_content_type": "research_report",
+      "perspective_note": "Washington-based bipartisan defense & geoeconomics think tank; US national security and strategic-competition lens.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:csis.org+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "Foreign Affairs",
+      "name_ar": "فورين أفيرز",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "Council on Foreign Relations flagship journal; mainstream US foreign-policy establishment and grand-strategy debates.",
+      "feeds": [
+        "https://www.foreignaffairs.com/rss.xml"
+      ]
+    },
+    {
+      "name": "Foreign Policy",
+      "name_ar": "فورين بوليسي",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "US international-affairs magazine; diverse policy commentary and geopolitical analysis.",
+      "feeds": [
+        "https://foreignpolicy.com/feed/"
+      ]
+    },
+    {
+      "name": "POLITICO",
+      "name_ar": "بوليتيكو",
+      "default_content_type": "expert_commentary",
+      "perspective_note": "US/European insider political & policy journalism; tracks Washington/Brussels decision-making dynamics.",
+      "feeds": [
+        "https://rss.politico.com/politics-news.xml"
+      ]
+    },
+    {
+      "name": "The Economist",
+      "name_ar": "الإيكونوميست",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "UK classical-liberal global weekly; market-oriented macroeconomic and geopolitical perspective.",
+      "feeds": [
+        "https://www.economist.com/middle-east-and-africa/rss.xml",
+        "https://www.economist.com/finance-and-economics/rss.xml"
+      ]
+    },
+    {
+      "name": "War on the Rocks",
+      "name_ar": "وور أون ذا روكس",
+      "default_content_type": "strategic_analysis",
+      "perspective_note": "US defense & military-strategy platform written by security practitioners and scholars; operational & deterrence lens.",
+      "feeds": [
+        "https://warontherocks.com/feed/"
+      ]
+    },
+    {
+      "name": "INSS",
+      "name_ar": "معهد دراسات الأمن القومي الإسرائيلي (INSS)",
+      "default_content_type": "policy_brief",
+      "perspective_note": "Tel Aviv University-affiliated Israeli national security think tank; reflects Israeli security-establishment threat assessments.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:inss.org.il+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    },
+    {
+      "name": "SETA",
+      "name_ar": "مؤسسة سيتا التركية للأبحاث (SETA)",
+      "default_content_type": "policy_brief",
+      "perspective_note": "Ankara-based Turkish political and strategic research foundation; closely aligned with Turkish foreign-policy perspectives.",
+      "feeds": [
+        "https://news.google.com/rss/search?q=site:setav.org+when:14d&hl=en-US&gl=US&ceid=US:en"
+      ]
+    }
+  ]
+}
