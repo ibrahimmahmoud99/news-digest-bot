@@ -1,0 +1,64 @@
+name: Weekly Strategic Studies Brief
+
+on:
+  schedule:
+    # Every Friday at 15:00 UTC (6:00 PM UTC+3)
+    - cron: "0 15 * * 5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without sending to Telegram or saving strategic_seen.json"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-strategic-brief
+  cancel-in-progress: false
+
+jobs:
+  send-strategic-brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run safety tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run weekly strategic brief
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python strategic_weekly.py --dry-run
+          else
+            python strategic_weekly.py
+          fi
+
+      - name: Save weekly strategic state
+        if: ${{ !cancelled() && inputs.dry_run != true }}
+        run: |
+          if [ -n "$(git status --porcelain state/strategic_seen.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state/strategic_seen.json
+            git commit -m "chore: update weekly strategic state [skip ci]"
+            git pull --rebase origin main
+            git push
+          fi
