@@ -198,6 +198,9 @@ def extract_author(entry: dict) -> str:
             names = [str(a.get("name", "")).strip() for a in authors if isinstance(a, dict) and a.get("name")]
             raw = ", ".join(names[:2])
     cleaned = bot.clean_html(str(raw))
+    # Reject internal CMS usernames (e.g. 'hschaub', 'admin', 'editor') with no spaces or proper capitalization.
+    if not cleaned or re.fullmatch(r"[a-z0-9._-]+", cleaned):
+        return ""
     if len(cleaned) > 80:
         cleaned = cleaned[:77].rstrip() + "..."
     return cleaned
@@ -433,7 +436,7 @@ def summarize_strategic_with_gemini(
         "3. CRITICAL PERSPECTIVE AWARENESS: Think tanks are NOT neutral truth-tellers; every institution has funding, geography, and political framing.\n"
         "   - NEVER present a think tank's conclusion as objective fact. Always attribute ('يرى التقرير...', 'تطرح الدراسة...', 'يقدّر المعهد...').\n"
         "   - Include a crisp 1-line `perspective_framing_ar` noting the institution's lens based on its provided `Lens` metadata.\n"
-        "   - Prefer a diverse mix of institutions (at most 1-2 per institution) across Western, Arab, Egyptian, Turkish, Israeli, and European perspectives.\n"
+        "   - STRICT INSTITUTION DIVERSITY: NEVER pick more than 1 study per institution unless fewer than 5 distinct institutions have relevant studies. Represent a wide mix across Western, Arab, Egyptian, Turkish, Israeli, and European perspectives.\n"
         "4. COMPARATIVE READING (`comparative_angles`): Whenever 2+ candidates from DIFFERENT institutional perspectives address the same dossier (e.g. Iran, Gaza, Syria, Egypt, Gulf, global order), add up to 2 concise comparative entries contrasting how they frame the issue differently.\n"
         "5. STRICT GROUNDING: Base every thesis, scenario, and comparison ONLY on the provided titles, snippets, authors, and institutional lenses. NEVER invent authors, statistics, or scenarios not supported by the text. If `Author` is not given, leave `author_if_known` empty.\n"
         "6. Prioritize Middle East, Egypt, Levant, Gulf, Iran, Turkey, and major global geopolitical/economic shifts relevant to an Arab reader."
@@ -548,18 +551,27 @@ def format_strategic_messages(
 
     selected_articles: list[StrategicArticle] = []
     used_ids: set[int] = set()
+    inst_counts: dict[str, int] = {}
     study_blocks: list[tuple[str, list[StrategicArticle]]] = []
 
     for study in digest.studies:
         if study.id in used_ids or not (1 <= study.id <= len(articles)):
             continue
-        used_ids.add(study.id)
         art = articles[study.id - 1]
+        if inst_counts.get(art.institution, 0) >= 2:
+            continue
+        used_ids.add(study.id)
+        inst_counts[art.institution] = inst_counts.get(art.institution, 0) + 1
         selected_articles.append(art)
 
         num = len(selected_articles)
         safe_title = html.escape(art.title)
-        safe_inst = html.escape(f"{art.institution_ar} ({art.institution})")
+        inst_display = (
+            art.institution_ar
+            if art.institution.lower() in art.institution_ar.lower()
+            else f"{art.institution_ar} ({art.institution})"
+        )
+        safe_inst = html.escape(inst_display)
         author_text = (art.author or study.author_if_known or "").strip()
         safe_author = html.escape(author_text) if author_text else "غير مذكور في الخلاصة"
         pub_date = art.published.strftime("%Y-%m-%d")
