@@ -57,5 +57,45 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-25T16:03:54.674221+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 128,
+    "selected": 9,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.1-flash-lite",
+    "used_fallback": true,
+    "fetch_s": 8.1,
+    "gemini_s": 6.3,
+    "total_s": 121.5,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 7,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة لخبر الهجوم الحدودي في السودان باعتباره خبراً رئيسياً ذا أهمية إقليمية قصوى.",
+        "صياغة واضحة وموجزة للعناوين مع الحفاظ على ترابط الملخصات دون الحاجة للنقر الخارجي."
+      ],
+      "missed_stories_ar": [
+        "تطورات الأوضاع في اليمن وتحديداً الهجوم على ميناء راس عيسى أو هجوم الحوثيين في تعز نظراً لغياب تغطية الملف اليمني تماماً."
+      ],
+      "improvements_ar": [
+        "تعزيز التوازن الإقليمي عبر إدراج قضايا تخص ملف السعودية واليمن بدلاً من الاكتفاء بتركيز واسع على سوريا والسودان وإيران.",
+        "الاهتمام بمتابعة تداعيات الأزمة الاقتصادية وتأثيراتها الخليجية والعربية بشكل أوسع من المصادر المتاحة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
