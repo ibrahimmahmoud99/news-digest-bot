@@ -1,10 +1,4 @@
 {
-  "0134219788bc92d1": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
-  },
-  "021f8252ba842105": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
   "038f4a924d6dc6f6": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
@@ -67,39 +61,34 @@
   "141bcc2515fa9081": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
   },
-  "1442b4e4c4510467": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
   "1559b94e63c54ef5": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
   },
   "15c230d4af2128f6": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
+  "15c4202b57596cb9": {
+    "source": "Al-Monitor",
+    "title": "Iran-backed Iraq militia says it attacked US base in Kuwait",
+    "ts": "2026-12-26T00:42:37.034473+00:00"
+  },
   "166a4af24201b009": {
     "source": "Middle East Eye",
     "title": "UN reports 2026 record year for Israeli settler attacks in West Bank",
     "ts": "2026-12-23T21:28:34.976866+00:00"
   },
-  "168a5a02bd26b9f0": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
   "19c7148f8f1d447a": {
     "ts": "2026-12-20T14:58:54.363221+00:00"
   },
-  "1c8f1e9d7748b65f": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
+  "1c35ee8b8e0fb9e0": {
+    "source": "AFP",
+    "title": "Finland reports new suspected Russian plane violation after protest over downed missile",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "1da95f6d3cf48459": {
     "source": "Ahram Online",
     "title": "Egypt's Abdelatty meets Russia's Shoigu to discuss regional tensions, security - Foreign Affairs - Egypt",
     "ts": "2026-12-23T21:28:34.976866+00:00"
-  },
-  "2311b5bd004dbab1": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
-  "255084204fa3623d": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
   },
   "2594cdde0ce3f2c2": {
     "source": "CNBC",
@@ -111,12 +100,6 @@
   },
   "27d4237c5fb984eb": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
-  },
-  "282681a4e7e5f6d3": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
-  },
-  "287ae01b4d03f5f9": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
   },
   "298b2d13ee31fcff": {
     "source": "The Guardian",
@@ -144,6 +127,11 @@
   "2d04338e7cbda37d": {
     "ts": "2026-12-19T21:19:09.521103+00:00"
   },
+  "2d804fba50af8fe9": {
+    "source": "BBC",
+    "title": "China warns of global economic chaos over US chip law",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
+  },
   "2e450b002d6a87e7": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
   },
@@ -165,17 +153,11 @@
     "title": "Macron condemns Tehran's 'hostile actions' against France in call with Iranian president",
     "ts": "2026-12-24T15:58:21.114993+00:00"
   },
-  "340b6e424844858e": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
-  },
   "34f174f5a8c546bb": {
     "ts": "2026-12-20T14:58:54.363221+00:00"
   },
   "35255c07bd4b753e": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
-  },
-  "35a57ff2c86245ae": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
   },
   "3613d4ee4866a899": {
     "ts": "2026-12-19T23:39:30.685048+00:00"
@@ -202,6 +184,11 @@
     "source": "The National",
     "title": "Oil settles flat for the week even as Iran escalates ship attacks",
     "ts": "2026-12-25T16:03:47.880885+00:00"
+  },
+  "3eb1bc15469404d9": {
+    "source": "The Guardian",
+    "title": "Pope Leo laments ‘darkness of wars’ and warns of AI risks in Christmas message",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "3ef952ecf0c235f8": {
     "source": "The National",
@@ -267,6 +254,16 @@
   "4dd87766b63cd31d": {
     "ts": "2026-12-19T23:39:30.685048+00:00"
   },
+  "4df69959479cedd9": {
+    "source": "Reuters",
+    "title": "Finland says object it shot down was 'highly likely' Russian cruise missile, reports new airspace violation",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
+  },
+  "520135f5c62d7da0": {
+    "source": "Ahram Online",
+    "title": "Pope prays for Gaza, Sudan, Ukraine in Christmas blessing - International - World",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
+  },
   "526068ade438bbdb": {
     "source": "Middle East Eye",
     "title": "Houthi attacks wound 14 civilians, including six children, in Yemen’s Taiz",
@@ -280,14 +277,21 @@
   "53fa1e5ca51e2e61": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
   },
-  "581027b1aca6d60d": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
+  "5582e938be1fc560": {
+    "source": "Al-Monitor",
+    "title": "Three dead as Sudan army says RSF attacked from Ethiopia",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "598bc25c18627e5b": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
   },
   "5a971228ddafaa1c": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
+  },
+  "5f2974e29ac39c56": {
+    "source": "BBC",
+    "title": "Pope Leo prays for children in Ukraine, Gaza and Sudan in Christmas blessing",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "60af8164703360c9": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
@@ -308,9 +312,6 @@
   },
   "6526cfee95179085": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
-  },
-  "66cb712e5fcf7b58": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
   },
   "6891032b3d694140": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
@@ -335,19 +336,18 @@
     "title": "Israeli strikes in Gaza kill seven, health officials say, after Eisenkot meets Board of Peace",
     "ts": "2026-12-21T23:55:20.238661+00:00"
   },
-  "6e7a859efcef05a6": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
-  },
   "6ee908edc9c49f23": {
     "source": "France 24",
     "title": "‘He drew a machete’: Rising tensions in Bangladesh more than 2 years after revolution",
     "ts": "2026-12-24T00:56:38.888850+00:00"
   },
+  "6f5ace4b72b9c97a": {
+    "source": "The National",
+    "title": "Kuwait accuses armed groups in Iraq of launching drone attack on Thursday",
+    "ts": "2026-12-26T00:42:37.034473+00:00"
+  },
   "74d46e2e46117b4b": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
-  },
-  "76b438a6f31cc568": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
   },
   "76b5bc76e818b386": {
     "source": "Al-Monitor",
@@ -359,19 +359,23 @@
     "title": "UN reports ‘clear progress’ on Hormuz mechanism after Tehran talks",
     "ts": "2026-12-23T00:49:31.982599+00:00"
   },
-  "773bf307a8e524a3": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
   "7807debd61659781": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
+  },
+  "78c03da644f5b8be": {
+    "source": "Middle East Eye",
+    "title": "Iraq's Kataeb Hezbollah claims Thursday attack on Kuwait",
+    "ts": "2026-12-26T00:42:37.034473+00:00"
   },
   "79ac62e8ad956058": {
     "source": "The National",
     "title": "Kuwait thwarts two terrorist plots against religious gatherings and vital site",
     "ts": "2026-12-24T00:56:38.564587+00:00"
   },
-  "79fddf682970041b": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
+  "7af59177269db827": {
+    "source": "AP News",
+    "title": "An Iran-backed militia in Iraq claims it targeted a US base in Kuwait, and other Mideast news",
+    "ts": "2026-12-26T00:42:37.034473+00:00"
   },
   "7b1eea4862d7efc8": {
     "source": "Al-Monitor",
@@ -400,16 +404,20 @@
   "7ff3d1fc6336d1ca": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
   },
+  "803297cac8cc289a": {
+    "source": "Middle East Eye",
+    "title": "Houthis accuse Saudi Arabia of killing two in attack on Yemen's Ras Isa port",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
+  },
   "81491108325cfb28": {
     "source": "France 24",
     "title": "Kyiv, Moscow trade blame over ceasefire violations",
     "ts": "2026-12-25T16:03:53.166048+00:00"
   },
-  "81c692cfd5d1658d": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
-  "8333e8a4e9aab01f": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
+  "824931a91dc8b720": {
+    "source": "The National",
+    "title": "Pope Leo XIV decries suffering in Gaza, Sudan and Ukraine in Christmas message",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "8338f13920de2171": {
     "source": "The Guardian",
@@ -429,19 +437,23 @@
     "title": "Libya's Khalifa Haftar formally hands command to son, consolidating family's grip on power",
     "ts": "2026-12-24T20:16:55.868849+00:00"
   },
-  "866fe82022815ebb": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
+  "873b03a3a255625d": {
+    "source": "NPR",
+    "title": "Pope Leo XIV laments suffering of children in Ukraine, Gaza and Sudan in Christmas message",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "88e2071a02833d4c": {
     "source": "AP News",
     "title": "Dutch court bans sales of Meta glasses in the Netherlands over privacy concerns",
     "ts": "2026-12-24T15:58:21.573233+00:00"
   },
-  "89fc1771db0c0a92": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
-  },
   "8c45d61d4ebd33dc": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
+  },
+  "8cc6dfd165411564": {
+    "source": "Al Jazeera",
+    "title": "Air strike hits Yemen fuel port as Houthis claim gains in Taiz",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "90258397fcb86df6": {
     "source": "Middle East Eye",
@@ -452,9 +464,6 @@
     "source": "Middle East Eye",
     "title": "Strikes on Sanaa, Taiz intensify, causing dozens of casualties",
     "ts": "2026-12-23T21:28:34.976866+00:00"
-  },
-  "93bf4e066dfa3626": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
   },
   "9476ff13f2f51150": {
     "source": "Reuters",
@@ -479,8 +488,10 @@
     "title": "US, China agree to extend trade truce for six months despite chip tensions",
     "ts": "2026-12-25T00:54:18.525429+00:00"
   },
-  "980a2eca372ae9f6": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
+  "95d2113c10db36d5": {
+    "source": "AFP",
+    "title": "Pope prays for Gaza, Sudan, Ukraine in Christmas blessing",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "98952d0346681f9d": {
     "source": "Ahram Online",
@@ -514,9 +525,6 @@
   "9cc929f3fd87e4eb": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
   },
-  "9cce4faca134d331": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
-  },
   "9ce86d0dcdd0e7ce": {
     "source": "BBC",
     "title": "Trump confirms deal to sell historic property near White House to his library foundation",
@@ -532,8 +540,10 @@
     "title": "Iran president 'strongly rejects' French cyberattack accusations",
     "ts": "2026-12-24T18:46:35.423751+00:00"
   },
-  "a0ba987a812ae1e8": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
+  "a140fbed86c4cd3f": {
+    "source": "Al-Monitor",
+    "title": "Pope Leo issues Christmas 'wake-up' call over AI and global wars",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "a3a93955151db02b": {
     "ts": "2026-12-20T14:58:53.832353+00:00"
@@ -554,14 +564,16 @@
   "a85740622f38c975": {
     "ts": "2026-12-21T00:02:58.910122+00:00"
   },
-  "a8b5fbdfcacaa238": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
-  },
   "a907eeb11afa7583": {
     "ts": "2026-12-19T23:39:30.685048+00:00"
   },
   "a923e8c6ba09572d": {
     "ts": "2026-12-19T21:19:09.521103+00:00"
+  },
+  "a94864fc1f381e7c": {
+    "source": "France 24",
+    "title": "Finland summons Russian ambassador after 'serious and exceptional' violation of country's airspace",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "a99d4291d95abb30": {
     "source": "The National",
@@ -576,11 +588,10 @@
   "aa5c5ef546e1481c": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
-  "abf589a6dfa4ffad": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
-  },
-  "ad1c8309449840c8": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
+  "ac2e31f5de7cf15d": {
+    "source": "Times of Israel",
+    "title": "Powerful Iran-backed Iraqi militia claims Thursday drone attack on Kuwait",
+    "ts": "2026-12-26T00:42:37.034473+00:00"
   },
   "aee62e70a7dc81b8": {
     "ts": "2026-12-19T21:19:09.164213+00:00"
@@ -614,8 +625,18 @@
     "title": "Spain's conservatives take control of new parliament with support from far right",
     "ts": "2026-12-23T21:28:35.397080+00:00"
   },
+  "b4fa6f4db1a366a0": {
+    "source": "NPR",
+    "title": "Trump says he will sign a bill curbing China's access to advanced U.S. computing chips",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
+  },
   "b5878f78e561e635": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
+  },
+  "b665f2e055e9ec28": {
+    "source": "The Guardian",
+    "title": "Nato to bolster defences after suspected Russian missile shot down over Finland",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "b6f6bf0d952f098b": {
     "source": "France 24",
@@ -636,9 +657,6 @@
     "source": "AP News",
     "title": "Iran blames US for a rare drone strike in Iraq that killed 3 Iranians and an Iraqi",
     "ts": "2026-12-23T00:49:31.982599+00:00"
-  },
-  "b90ad2832a69c193": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
   },
   "b971911933061349": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
@@ -664,8 +682,10 @@
     "title": "In photos: Christian Palestinians mark Christmas Eve amid Israeli attacks",
     "ts": "2026-12-24T20:16:55.439835+00:00"
   },
-  "be98784d7329e591": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
+  "bed93dfd528eb4b7": {
+    "source": "CNBC",
+    "title": "Finland says object it shot down earlier this week was likely a Russian cruise missile",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "c01049a1d33ed44a": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
@@ -699,24 +719,25 @@
   "c6c6ea8141cba088": {
     "ts": "2026-12-19T14:52:21.305941+00:00"
   },
-  "c6eda607279dcfc1": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
+  "c7c2358c21e40a76": {
+    "source": "Financial Times",
+    "title": "US chip controls would cause ‘massive shocks’ to supply chains, warns China",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "ca7d6130b8dfeec1": {
     "source": "Middle East Eye",
     "title": "Gaza newborns at 'imminent risk' after generators fail at sole pediatric hospital",
     "ts": "2026-12-24T15:58:21.114993+00:00"
   },
-  "cc6a36724d15682a": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
+  "cb3de46a7b4ccc93": {
+    "source": "France 24",
+    "title": "Pope seeks end to humanity's darkness",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
   },
   "ccc3d07087b10c39": {
     "source": "France 24",
     "title": "Trump says 'no immediate plan' for new strikes on Iran after meeting Eisenkot",
     "ts": "2026-12-23T00:49:31.982599+00:00"
-  },
-  "cd087e69aba2a542": {
-    "ts": "2026-12-19T00:03:24.051110+00:00"
   },
   "cd338507d91e4ddd": {
     "source": "Al-Monitor",
@@ -726,13 +747,15 @@
   "ce36d6c51df54068": {
     "ts": "2026-12-20T14:58:54.363221+00:00"
   },
+  "cf2f50b4680334c9": {
+    "source": "Reuters",
+    "title": "Vessel was struck at Yemen's Ras Isa port, Yemeni government military sources say",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
+  },
   "cfeb77809e6ae6e0": {
     "source": "DW",
     "title": "Clint Eastwood, Hollywood star and director, dies at 96",
     "ts": "2026-12-23T21:28:35.397080+00:00"
-  },
-  "d174cc191f9dac51": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
   },
   "d1e01f3950de3cf3": {
     "source": "Al-Monitor",
@@ -743,9 +766,6 @@
     "source": "Mada Masr",
     "title": "Agricultural research at risk amid transfer of staff, assets to Future of Egypt",
     "ts": "2026-12-24T15:58:21.114993+00:00"
-  },
-  "d32ec0de2290f1a4": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
   },
   "d3e40e9180fea252": {
     "source": "Financial Times",
@@ -780,8 +800,10 @@
     "title": "Ukraine: Christmas ceasefire begins after deadly Russian attacks",
     "ts": "2026-12-25T00:54:18.125891+00:00"
   },
-  "db611f9b331e92a5": {
-    "ts": "2026-12-18T19:54:32.930521+00:00"
+  "deed0c9cf3d7009b": {
+    "source": "Financial Times",
+    "title": "Finland says downed object was probably a Russian cruise missile",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "e0946c08724bdccc": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
@@ -815,30 +837,28 @@
     "title": "Sale of Meta smart glasses banned in Netherlands",
     "ts": "2026-12-24T18:46:35.749558+00:00"
   },
-  "e9a7216a0cd5dad8": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
-  },
-  "ea432806bbea3cb8": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
+  "eb2ffe3c830062c2": {
+    "source": "WSJ",
+    "title": "Finland Says Russia Has Violated Its Airspace a Second Time This Week",
+    "ts": "2026-12-26T00:42:37.735712+00:00"
   },
   "eb88f3c09a7ebc21": {
     "source": "The Guardian",
     "title": "‘This is an urgent moment’: OpenAI chief Sam Altman calls for greater AI oversight",
     "ts": "2026-12-24T20:16:55.868849+00:00"
   },
+  "eca39985464f4bf5": {
+    "source": "Washington Post",
+    "title": "Pope Leo shares plea to remember suffering children in Christmas speech",
+    "ts": "2026-12-26T00:42:37.378562+00:00"
+  },
   "f0dbfb33f71cba32": {
     "source": "AP News",
     "title": "Workers rebuild large Christmas tree in Beirut torched during protests by Hezbollah supporters",
     "ts": "2026-12-24T15:58:21.114993+00:00"
   },
-  "f16610358492b3e1": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
-  },
   "f187b237516e87a2": {
     "ts": "2026-12-19T17:56:52.933764+00:00"
-  },
-  "f19dd8adc755081a": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
   },
   "f2e2da28825a266a": {
     "source": "Middle East Eye",
@@ -867,12 +887,6 @@
     "source": "Middle East Eye",
     "title": "Israel restricted Gaza aid for months in breach of Trump ceasefire deal, military data shows",
     "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
-  "f81ab4d4227c177d": {
-    "ts": "2026-12-18T19:11:47.586224+00:00"
-  },
-  "f8f659fdbcdaf8ed": {
-    "ts": "2026-12-18T17:04:27.020727+00:00"
   },
   "fe272c99624e3409": {
     "ts": "2026-12-19T14:52:21.305941+00:00"

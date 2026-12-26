@@ -97,5 +97,45 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-26T00:42:39.430198+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 128,
+    "selected": 6,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.1-flash-lite",
+    "used_fallback": true,
+    "fetch_s": 10.7,
+    "gemini_s": 5.4,
+    "total_s": 115.1,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 10,
+      "regional_balance": 9,
+      "global_relevance_ar": 9,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة لأهم الأحداث الأمنية والإقليمية، وتحديداً استهداف قاعدة الكويت والتوترات السودانية الإثيوبية.",
+        "صياغة احترافية وموجزة تلخص الأحداث بدقة وتجنب الحشو أو التفاصيل الزائدة."
+      ],
+      "missed_stories_ar": [
+        "روسيا وأوكرانيا: انتهاء وقف إطلاق النار وهجمات صاروخية جديدة على كييف بعد الأعياد."
+      ],
+      "improvements_ar": [
+        "إعطاء مساحة أكبر للتطورات الميدانية في غزة ولبنان ضمن التغطية الإقليمية.",
+        "التركيز على تداعيات التشريعات الأمريكية للشرق الأوسط والخليج."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
