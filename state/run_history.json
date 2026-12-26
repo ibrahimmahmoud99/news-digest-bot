@@ -137,5 +137,43 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-26T15:22:28.287811+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 136,
+    "selected": 12,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 10.9,
+    "gemini_s": 9.6,
+    "total_s": 27.1,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 9,
+      "regional_balance": 9,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة للأحداث الأمنية البارزة في العراق والسودان واليمن مع ربط السياقات عبر مصادر متعددة.",
+        "صياغة رصينة وموجزة للتقارير دون إسهاب أو حشو مع الالتزام بالوضوح التام للقارئ العربي."
+      ],
+      "missed_stories_ar": [],
+      "improvements_ar": [
+        "تحسين التوزيع الجغرافي للقصص العالمية لتركيز أكبر على الشأن الآسيوي والأوروبي القريب عند الاقتضاء.",
+        "التدقيق في إبراز تداعيات الأحداث الاقتصادية الإقليمية الكبرى بشكل أعمق."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
