@@ -1,4 +1,9 @@
 {
+  "00bdf2ca571ce9da": {
+    "source": "France 24",
+    "title": "Hezbollah commander killed near Beirut",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
   "033c5306a8401073": {
     "source": "NPR",
     "title": "Russia hits Kyiv with missiles after Christmas truce ends",
@@ -23,6 +28,11 @@
     "source": "WSJ",
     "title": "Ukraine, Russia Begin Fragile Christmas Truce",
     "ts": "2026-12-24T18:46:35.749558+00:00"
+  },
+  "07ff2e72d0ba05af": {
+    "source": "Asharq Al-Awsat",
+    "title": "Iran Prioritizes Military Spending as War Squeezes Finances",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "0818dde487719c37": {
     "source": "L'Orient Today",
@@ -84,9 +94,6 @@
     "title": "Iraq authorities vow to respond ‘with iron fist’ after pro-Iran group threatens US embassy",
     "ts": "2026-12-27T00:10:54.365978+00:00"
   },
-  "141bcc2515fa9081": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
-  },
   "15c4202b57596cb9": {
     "source": "Al-Monitor",
     "title": "Iran-backed Iraq militia says it attacked US base in Kuwait",
@@ -97,13 +104,15 @@
     "title": "UN reports 2026 record year for Israeli settler attacks in West Bank",
     "ts": "2026-12-23T21:28:34.976866+00:00"
   },
+  "173f97d6c24a994f": {
+    "source": "The National",
+    "title": "Israeli shelling damages water pumping station in southern Syria, ministry says",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
   "194a8377a1ff4889": {
     "source": "BBC",
     "title": "Russia resumes strikes across Ukraine after ceasefire ends",
     "ts": "2026-12-26T15:22:26.266818+00:00"
-  },
-  "19c7148f8f1d447a": {
-    "ts": "2026-12-20T14:58:54.363221+00:00"
   },
   "1a75a1c4720e264e": {
     "source": "Financial Times",
@@ -129,6 +138,11 @@
     "source": "Al Jazeera",
     "title": "Hezbollah supporters block Beirut airport road as protests resume",
     "ts": "2026-12-27T00:10:54.365978+00:00"
+  },
+  "1f2f4ddfeacad863": {
+    "source": "Ahram Online",
+    "title": "Serbia votes in presidential election in the wake of deadly factory blasts - International - World",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
   },
   "1fc558edb4591016": {
     "source": "Haaretz",
@@ -165,8 +179,10 @@
     "title": "Egyptian woman killed by Houthi missile debris in Riyadh: Saudi civil defence - Foreign Affairs - Egypt",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
-  "27d4237c5fb984eb": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
+  "26a2ecaeb494f046": {
+    "source": "The National",
+    "title": "Middle East latest: Houthi attack targeted power transformer in Jeddah, says Saudi-led coalition",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
   },
   "28a17226b161019d": {
     "source": "Middle East Eye",
@@ -208,6 +224,16 @@
     "title": "US and China extend trade truce by six months, freezing tariffs until July",
     "ts": "2026-12-24T00:56:38.888850+00:00"
   },
+  "31cfc67ed227c5c2": {
+    "source": "Al-Monitor",
+    "title": "Israel launches wave of strikes on eastern Lebanon, after killing Hezbollah military commander",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
+  "32010a760d18ad3e": {
+    "source": "The National",
+    "title": "Assala and Jannat barred from performing in Egypt over Mohamed Mounir controversy",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
   "3269c4d3d3a2b4ce": {
     "source": "Al Jazeera",
     "title": "Iraq on high alert after Kataib Hezbollah threatens US embassy",
@@ -228,8 +254,10 @@
     "title": "Boko Haram attack kills dozens of Chadian soldiers",
     "ts": "2026-12-26T15:22:26.266818+00:00"
   },
-  "34f174f5a8c546bb": {
-    "ts": "2026-12-20T14:58:54.363221+00:00"
+  "370f8ace80225c4c": {
+    "source": "The Guardian",
+    "title": "Vodafone says ‘limited information about some customers’ accessed in cyber-attack",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
   },
   "37e7651173356b65": {
     "source": "Al-Monitor",
@@ -260,6 +288,11 @@
     "source": "France 24",
     "title": "Hezbollah supporters keep up Beirut airport roads blockade in fresh protests",
     "ts": "2026-12-27T00:10:54.365978+00:00"
+  },
+  "3d6731d68d2ed630": {
+    "source": "Al Jazeera",
+    "title": "Israeli forces bombard several areas of southern Syria",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
   },
   "3e01594ca627d83d": {
     "source": "AP News",
@@ -301,6 +334,11 @@
     "title": "12-day-old boy dies in Gaza as UN says Eisenkot government still blocking aid",
     "ts": "2026-12-23T00:49:31.982599+00:00"
   },
+  "4338cdea4e77acf2": {
+    "source": "France 24",
+    "title": "Serbia to choose a president",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
+  },
   "44a4ca55dd858eca": {
     "source": "AP News",
     "title": "Debris from intercepted missile kills 2 women in Saudi capital as Houthis are blamed",
@@ -336,6 +374,11 @@
     "title": "Israel agrees to Syria dialogue, Eisenkot says after meeting Trump",
     "ts": "2026-12-24T00:56:38.564587+00:00"
   },
+  "48033d0eb1c19ad3": {
+    "source": "Al-Monitor",
+    "title": "Iraq appoints new navy and air defence commanders amid heightened security alert",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
   "48e2ccc5ff85bed2": {
     "source": "The National",
     "title": "Three Indian sailors injured and two missing after attack on tanker off Oman",
@@ -361,6 +404,11 @@
     "title": "Houthi Attack Kills Two in Saudi Capital",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "508a98ca0420de96": {
+    "source": "BBC",
+    "title": "US ambassador says Cuba's regime is 'shaky' as military activity draws attention",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
   "520135f5c62d7da0": {
     "source": "Ahram Online",
     "title": "Pope prays for Gaza, Sudan, Ukraine in Christmas blessing - International - World",
@@ -385,6 +433,11 @@
     "source": "BBC",
     "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
     "ts": "2026-12-27T00:10:54.840068+00:00"
+  },
+  "5739a6396f377ac2": {
+    "source": "Al-Monitor",
+    "title": "Israel's central bank governor says he will step down early in March",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "57da50d0a6df21d8": {
     "source": "BBC",
@@ -449,8 +502,15 @@
     "title": "Turkey put Hamas chief under protection over Israel assassination fears, Palestinian official tells BBC",
     "ts": "2026-12-27T00:10:53.446619+00:00"
   },
-  "6891032b3d694140": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
+  "665b5f3995be9a25": {
+    "source": "AFP",
+    "title": "Cuban president says will not surrender in face of US aggression",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
+  "681f2b3e3c2f1cf0": {
+    "source": "Middle East Eye",
+    "title": "Houthis hit power station in Jeddah, Saudi Arabia",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
   },
   "6a5ddec17a878567": {
     "source": "Al Jazeera",
@@ -491,6 +551,11 @@
     "source": "The National",
     "title": "Kuwait accuses armed groups in Iraq of launching drone attack on Thursday",
     "ts": "2026-12-26T00:42:37.034473+00:00"
+  },
+  "724fd7f61d9e255b": {
+    "source": "Reuters",
+    "title": "Israeli shelling damages water pumping station in southern Syria",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
   },
   "74d46e2e46117b4b": {
     "ts": "2026-12-21T00:02:58.474009+00:00"
@@ -538,6 +603,11 @@
     "title": "Iraq's Kataeb Hezbollah claims Thursday attack on Kuwait",
     "ts": "2026-12-26T00:42:37.034473+00:00"
   },
+  "790f27860d43febc": {
+    "source": "The Guardian",
+    "title": "Israeli minister to hold emergency meeting with PM after latest night of violent protests",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
   "79ac62e8ad956058": {
     "source": "The National",
     "title": "Kuwait thwarts two terrorist plots against religious gatherings and vital site",
@@ -566,13 +636,25 @@
     "title": "Oil Prices Rise as Middle East Shipping Risks Escalate",
     "ts": "2026-12-25T16:03:47.880885+00:00"
   },
-  "7cf12e56033c19b3": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
+  "7c2d579acdeb3d0c": {
+    "source": "The National",
+    "title": "Dozens of police wounded as Netanyahu-backed protests turn violent in Israel",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
+  "7cc21bf38dfae5d3": {
+    "source": "BBC",
+    "title": "Funeral taking place for Hezbollah commander killed in Israeli strike",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "7f8e53bc83964d36": {
     "source": "Middle East Eye",
     "title": "Iraq's Kataib Hezbollah accuses US, Israel of killing four of its members",
     "ts": "2026-12-21T23:55:20.238661+00:00"
+  },
+  "7fa1cb5a371f2e55": {
+    "source": "The National",
+    "title": "Kataib Hezbollah orders fighters to stand down as mediation efforts under way after US embassy threat",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
   },
   "803297cac8cc289a": {
     "source": "Middle East Eye",
@@ -634,6 +716,11 @@
     "title": "Dutch court bans sales of Meta glasses in the Netherlands over privacy concerns",
     "ts": "2026-12-24T15:58:21.573233+00:00"
   },
+  "8a1336237d410140": {
+    "source": "WSJ",
+    "title": "Israel Kills Top Hezbollah Military Commander in Lebanon",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
   "8b37e3ea6fbee016": {
     "source": "Al-Monitor",
     "title": "Iraq puts security forces on highest alert nationwide after Kataib Hezbollah threats",
@@ -658,6 +745,11 @@
     "source": "Middle East Eye",
     "title": "Strikes on Sanaa, Taiz intensify, causing dozens of casualties",
     "ts": "2026-12-23T21:28:34.976866+00:00"
+  },
+  "928f960ff1ca273e": {
+    "source": "The National",
+    "title": "Iran to allocate nearly 13% of public budget to defence",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "92e3650d4dc7ceb1": {
     "source": "AP News",
@@ -694,6 +786,16 @@
     "title": "Pope prays for Gaza, Sudan, Ukraine in Christmas blessing",
     "ts": "2026-12-26T00:42:37.378562+00:00"
   },
+  "96402346ca4e45e3": {
+    "source": "NPR",
+    "title": "Israel kills Hezbollah military chief in major attack in Lebanon",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
+  "969c79b641bc0cd1": {
+    "source": "The Guardian",
+    "title": "Burnham vows to speed up efforts to hand frozen Russian assets to Kyiv",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
   "9744e2d6e7c6638d": {
     "source": "BBC",
     "title": "Boko Haram kills 56 Chad soldiers near Niger border, army says",
@@ -718,9 +820,6 @@
     "source": "France 24",
     "title": "Ukraine: The Christmas truce takes effect after days of intense strikes",
     "ts": "2026-12-24T15:58:21.573233+00:00"
-  },
-  "9957c620e510a56b": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
   },
   "99c9ed82dc223123": {
     "source": "Times of Israel",
@@ -765,13 +864,20 @@
     "title": "Iran president 'strongly rejects' French cyberattack accusations",
     "ts": "2026-12-24T18:46:35.423751+00:00"
   },
+  "a1200459a7414143": {
+    "source": "France 24",
+    "title": "US warship spotted off Cuba, Cuban president promises he will not surrender",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
   "a140fbed86c4cd3f": {
     "source": "Al-Monitor",
     "title": "Pope Leo issues Christmas 'wake-up' call over AI and global wars",
     "ts": "2026-12-26T00:42:37.378562+00:00"
   },
-  "a3a93955151db02b": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
+  "a35bfd227447ff52": {
+    "source": "BBC",
+    "title": "Police use stun grenades and water cannon on Tel Aviv protesters",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
   },
   "a4117ba671ba1e5b": {
     "source": "The Guardian",
@@ -787,6 +893,11 @@
     "source": "Reuters",
     "title": "Ethiopia calls Sudan border conflict alarming, denies attacks came from its territory",
     "ts": "2026-12-26T15:22:23.397063+00:00"
+  },
+  "a7811e80aeb2747a": {
+    "source": "Al-Monitor",
+    "title": "Iran prioritises military spending as war squeezes finances",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "a7b6e86aeb254e2d": {
     "source": "DW",
@@ -816,6 +927,11 @@
     "title": "Powerful Iran-backed Iraqi militia claims Thursday drone attack on Kuwait",
     "ts": "2026-12-26T00:42:37.034473+00:00"
   },
+  "ad1cf063fa1d312f": {
+    "source": "CNBC",
+    "title": "Pro-Netanyahu protesters clash with Israeli police, set fires",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
   "aea8fc89f115b0de": {
     "source": "Haaretz",
     "title": "Iran-Backed Iraqi Militia Warns Residents to Move Away From U.S. Embassy",
@@ -828,9 +944,6 @@
     "source": "France 24",
     "title": "Macron calls for new force, Israeli withdrawal from Lebanon during UN peacekeeper visit",
     "ts": "2026-12-21T23:55:20.238661+00:00"
-  },
-  "b054562862f09e83": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
   },
   "b150f0341ad859ef": {
     "source": "France 24",
@@ -856,6 +969,11 @@
     "source": "The National",
     "title": "Kataib Hezbollah threatens to attack US embassy in Baghdad as commanders arrested",
     "ts": "2026-12-26T15:22:22.450656+00:00"
+  },
+  "b32ce71f9f22685b": {
+    "source": "BBC",
+    "title": "Two women killed by intercepted Houthi missile debris in Riyadh, officials say",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
   },
   "b3c9b074178f658b": {
     "source": "Al Jazeera",
@@ -914,6 +1032,11 @@
     "source": "Middle East Eye",
     "title": "Two tankers explode in Hormuz, Iran says",
     "ts": "2026-12-21T23:55:20.238661+00:00"
+  },
+  "bdaca970f1cbf4a9": {
+    "source": "Reuters",
+    "title": "Serbia to choose a president in vote overshadowed by deadly munitions plant explosion",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
   },
   "be708d9f2bbff4a0": {
     "source": "Middle East Eye",
@@ -976,6 +1099,11 @@
     "title": "Conditions in Gaza are 'hell on earth', says former World Food Programme head",
     "ts": "2026-12-23T21:28:34.976866+00:00"
   },
+  "c764c5af12fe7fa8": {
+    "source": "France 24",
+    "title": "Israel: Gadi Eisenkot holds emergency meeting",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
   "c7c2358c21e40a76": {
     "source": "Financial Times",
     "title": "US chip controls would cause ‘massive shocks’ to supply chains, warns China",
@@ -1001,6 +1129,16 @@
     "title": "Israeli military says it struck Hezbollah's chief of staff",
     "ts": "2026-12-27T00:10:52.997445+00:00"
   },
+  "cc8034cb4a98ffe9": {
+    "source": "Asharq Al-Awsat",
+    "title": "Iraq’s Kataib Hezbollah Tells Fighters to Hold Off on Targeting US Embassy in Baghdad",
+    "ts": "2026-12-27T15:44:29.547795+00:00"
+  },
+  "ccc3600f4b2f72da": {
+    "source": "NPR",
+    "title": "Serbia votes in presidential election in the wake of deadly factory blasts",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
+  },
   "ccc3d07087b10c39": {
     "source": "France 24",
     "title": "Trump says 'no immediate plan' for new strikes on Iran after meeting Eisenkot",
@@ -1010,9 +1148,6 @@
     "source": "Al-Monitor",
     "title": "Libya's Khalifa Haftar hands command over divided country's east to his son",
     "ts": "2026-12-25T00:54:18.125891+00:00"
-  },
-  "ce36d6c51df54068": {
-    "ts": "2026-12-20T14:58:54.363221+00:00"
   },
   "ceafcf8e55326620": {
     "source": "AFP",
@@ -1049,6 +1184,11 @@
     "title": "Pope hopes 'peace of Christmas' will spread around the world",
     "ts": "2026-12-25T00:54:18.125891+00:00"
   },
+  "d2b3d94936ac7d03": {
+    "source": "AP News",
+    "title": "UK’s biggest cellphone company Vodafone says digital business hit by a cyberattack",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
+  },
   "d2e0ea31acbf4205": {
     "source": "Mada Masr",
     "title": "Agricultural research at risk amid transfer of staff, assets to Future of Egypt",
@@ -1069,13 +1209,20 @@
     "title": "Yemen's Houthis seize key peak overlooking besieged city",
     "ts": "2026-12-24T18:46:35.423751+00:00"
   },
+  "d8dea572bbab9475": {
+    "source": "DW",
+    "title": "Serbia votes for president in shadow of factory blasts",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
+  },
   "d8f67a51def8c94e": {
     "source": "BBC",
     "title": "Musk's SpaceX says it restricted Starlink in Ukraine over drone use",
     "ts": "2026-12-24T00:56:38.888850+00:00"
   },
-  "d916b0d70018d376": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
+  "d99fa3a84a5b5730": {
+    "source": "CNBC",
+    "title": "Israeli military kills Hezbollah commander, group says",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "d9a5c5794f2aee97": {
     "source": "France 24",
@@ -1101,6 +1248,11 @@
     "source": "Al Jazeera",
     "title": "Netanyahu rallies thousands against Israel’s new government in Tel Aviv",
     "ts": "2026-12-27T00:10:54.840068+00:00"
+  },
+  "dec5f0a91fab22dc": {
+    "source": "The Guardian",
+    "title": "Hezbollah says top commander killed in Israeli strike near Beirut",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
   },
   "deed0c9cf3d7009b": {
     "source": "Financial Times",
@@ -1135,13 +1287,15 @@
     "title": "Top UAE official offloads 49% stake in Trump family’s World Liberty Financial",
     "ts": "2026-12-23T21:28:34.976866+00:00"
   },
+  "e3a894bf17dfb77a": {
+    "source": "Asharq Al-Awsat",
+    "title": "Syria: Israel Kills Man in Airstrike, Shelling Damages Water Pumping Station",
+    "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
   "e3db94553515a5da": {
     "source": "Asharq Al-Awsat",
     "title": "Seven Killed, 60 Wounded in Houthi Drone Strike on School in Yemen’s Taiz, Govt Says",
     "ts": "2026-12-27T00:10:53.878015+00:00"
-  },
-  "e4b9491912edc7a7": {
-    "ts": "2026-12-20T14:58:53.832353+00:00"
   },
   "e4f535a47b061908": {
     "source": "Al Jazeera",
@@ -1233,6 +1387,11 @@
     "title": "Serbia to hold presidential election",
     "ts": "2026-12-27T00:10:54.840068+00:00"
   },
+  "faf1c5caadf2d46a": {
+    "source": "Middle East Eye",
+    "title": "Israel kills Hezbollah chief of staff Bilal Abu Issa in air strike near Beirut",
+    "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
   "fef65802f4312d72": {
     "source": "Asharq Al-Awsat",
     "title": "Sudan’s Military Says RSF Crossed Border from Ethiopia and Fighting Continues",
@@ -1242,6 +1401,11 @@
     "source": "BBC",
     "title": "Russian strikes kill at least 14 in Ukraine as Christmas ceasefire approaches",
     "ts": "2026-12-23T21:28:35.397080+00:00"
+  },
+  "ffcc0df1375705d2": {
+    "source": "AP News",
+    "title": "Serbia votes in presidential election as students remove parts of Vucic’s power structure",
+    "ts": "2026-12-27T15:44:30.757801+00:00"
   },
   "ffcd9edb36b9e90e": {
     "source": "Al-Monitor",
