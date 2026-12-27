@@ -175,5 +175,45 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-27T00:10:56.675319+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 134,
+    "selected": 11,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 9.8,
+    "gemini_s": 7.3,
+    "total_s": 21.8,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 10,
+      "regional_balance": 9,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة ومترابطة للتصعيد الأمني المزدوج في لبنان والرياض مع إبراز التفاصيل الحيوية.",
+        "صياغة واضحة ومهنية للملخصات تجعل الأخبار مفهومة تماماً دون الحاجة لفتح الروابط الأصلية."
+      ],
+      "missed_stories_ar": [
+        "Houthi drone strike reportedly kills seven at school in Yemeni city of Taiz"
+      ],
+      "improvements_ar": [
+        "إدراج تقارير هجوم تعز الإضافية لتعكس حجم الخسائر الإنسانية في اليمن بشكل كامل.",
+        "التركيز أكثر على متابعة التطورات الاقتصادية الإقليمية بجانب الملفات الأمنية البحتة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
