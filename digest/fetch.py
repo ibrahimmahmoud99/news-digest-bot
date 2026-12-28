@@ -12,7 +12,12 @@ import feedparser
 import requests
 
 from digest.models import Article, FetchResult, FetchStats
-from digest.scoring import compile_regional_pattern, select_balanced_candidates
+from digest.scoring import (
+    compile_regional_pattern,
+    compile_watch_file_patterns,
+    compute_article_score,
+    select_balanced_candidates,
+)
 from digest.state import clean_html, normalize_title, title_key
 
 log = logging.getLogger("news-digest-bot")
@@ -56,13 +61,6 @@ SOURCE_ALIASES = {
     "npr": "NPR",
 }
 
-# Google News throttles bursts from a single IP, so cap concurrent requests to it
-# (direct publisher RSS feeds stay fully parallel).
-GNEWS_MAX_CONCURRENT = 2
-GNEWS_SPACING_S = 0.5
-GNEWS_RETRY_DELAY_S = 3.0
-_gnews_semaphore = threading.Semaphore(GNEWS_MAX_CONCURRENT)
-
 
 def normalize_source_name(name: str) -> str:
     cleaned = name.strip()
@@ -80,8 +78,7 @@ def parse_google_news_title(raw_title: str, entry: dict) -> tuple[str, str | Non
         head, tail = title.rsplit(" - ", 1)
         tail_norm = normalize_source_name(tail)
         if inferred_source and (
-            tail_norm.lower() == inferred_source.lower()
-            or tail.strip().lower() == str(src_obj.get("title", "")).lower()
+            tail_norm.lower() == inferred_source.lower() or tail.strip().lower() == str(src_obj.get("title", "")).lower()
         ):
             title = head.strip()
         elif not inferred_source and len(tail) <= 40:
@@ -96,6 +93,14 @@ def extract_published(entry: dict) -> datetime:
         if val:
             return datetime.fromtimestamp(timegm(val), tz=timezone.utc)
     return datetime.now(timezone.utc)
+
+
+# Google News throttles bursts from a single IP, so cap concurrent requests to it
+# (direct publisher RSS feeds stay fully parallel).
+GNEWS_MAX_CONCURRENT = 2
+GNEWS_SPACING_S = 0.5
+GNEWS_RETRY_DELAY_S = 3.0
+_gnews_semaphore = threading.Semaphore(GNEWS_MAX_CONCURRENT)
 
 
 def _http_get_feed(feed_url: str, is_gnews: bool) -> requests.Response:
@@ -145,11 +150,30 @@ def _fetch_single_feed(configured_name: str, infer_source: bool, feed_url: str) 
     )
 
 
+def extract_snippet(entry: dict, title: str, is_gnews: bool, max_snippet_chars: int = 900) -> str:
+    raw = entry.get("summary") or entry.get("description") or ""
+    if not raw:
+        content_list = entry.get("content")
+        if isinstance(content_list, list):
+            for item in content_list:
+                if isinstance(item, dict) and item.get("value"):
+                    raw = str(item["value"])
+                    break
+    snippet = clean_html(str(raw))
+    # Google News descriptions typically just repeat the title and outlet name.
+    if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
+        snippet = ""
+    if len(snippet) > max_snippet_chars:
+        snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+    return snippet
+
+
 def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[Article], FetchStats]:
     t0 = time.monotonic()
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
     regional_re = compile_regional_pattern(config.get("regional_keywords", []))
+    watch_patterns = compile_watch_file_patterns(config)
     max_snippet_chars = int(config.get("max_snippet_chars", 900))
 
     tasks: list[tuple[str, bool, str]] = []
@@ -174,25 +198,46 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
     by_key: dict[str, Article] = {}
     failed_feeds: list[str] = []
     empty_feeds: list[str] = []
+    feed_outcomes: dict[str, tuple[str, str, str]] = {}
+    source_fetch_stats: dict[str, dict[str, int]] = {}
     ok_feeds = 0
+
+    def _src_bucket(name: str) -> dict[str, int]:
+        return source_fetch_stats.setdefault(
+            name,
+            {
+                "feeds_total": 0,
+                "feeds_ok": 0,
+                "raw_recent": 0,
+                "dup_seen": 0,
+                "dup_in_run": 0,
+            },
+        )
 
     for res in results:
         configured_name = res.source_name
         infer_source = res.infer_source
         is_gnews = res.is_gnews
         label = f"{configured_name} ({'Google News' if is_gnews else 'RSS'})"
+        if not infer_source:
+            _src_bucket(configured_name)["feeds_total"] += 1
 
         if res.error is not None:
             log.warning("Failed to fetch feed %s: %s", label, res.error)
             failed_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "failed", res.error[:200])
             continue
 
         ok_feeds += 1
+        if not infer_source:
+            _src_bucket(configured_name)["feeds_ok"] += 1
         if not res.entries:
             log.warning("Feed returned 0 entries: %s", label)
             empty_feeds.append(label)
+            feed_outcomes[res.feed_url] = (label, "empty", "")
             continue
 
+        feed_outcomes[res.feed_url] = (label, "ok", "")
         log.info("Fetched %d entries from %s", len(res.entries), label)
 
         for entry in res.entries:
@@ -212,19 +257,19 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
             if published < cutoff:
                 continue
 
+            sb = _src_bucket(source_name)
+            sb["raw_recent"] += 1
+
             key = title_key(title)
             if key in seen:
+                sb["dup_seen"] += 1
                 continue
 
-            snippet = clean_html(entry.get("summary") or entry.get("description") or "")
-            # Google News descriptions typically just repeat the title and outlet name.
-            if is_gnews and normalize_title(snippet).startswith(normalize_title(title)):
-                snippet = ""
-            if len(snippet) > max_snippet_chars:
-                snippet = snippet[:max_snippet_chars - 3].rstrip() + "..."
+            snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
 
             haystack = f"{title} {snippet}"
-            regional_hint = bool(regional_re and regional_re.search(haystack))
+            matched_watch = tuple(name for name, _, pat in watch_patterns if pat.search(haystack))
+            regional_hint = bool(matched_watch or (regional_re and regional_re.search(haystack)))
 
             candidate = Article(
                 key=key,
@@ -235,12 +280,14 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 published=published,
                 is_direct_link=not is_gnews,
                 regional_hint=regional_hint,
+                watch_files=matched_watch,
             )
 
             existing = by_key.get(key)
             if existing is None:
                 by_key[key] = candidate
             else:
+                sb["dup_in_run"] += 1
                 # Prefer direct official RSS link or richer snippet.
                 cand_score = (candidate.is_direct_link, len(candidate.snippet))
                 exist_score = (existing.is_direct_link, len(existing.snippet))
@@ -254,5 +301,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         failed_feeds=failed_feeds,
         empty_feeds=empty_feeds,
         elapsed_s=time.monotonic() - t0,
+        feed_outcomes=feed_outcomes,
+        source_fetch_stats=source_fetch_stats,
     )
     return selected_candidates, stats
