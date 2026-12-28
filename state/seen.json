@@ -59,6 +59,11 @@
     "title": "Seven killed, 60 wounded in Houthi drone strike on school in Taiz, government says",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "0bbf51d7f7887344": {
+    "source": "AFP",
+    "title": "Trump says he won't sign chip export control bill, but will allow it to become law",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
   "0cfc41d8bb925aab": {
     "source": "Middle East Eye",
     "title": "UK, Israeli PMs speak for the first time",
@@ -68,6 +73,11 @@
     "source": "Financial Times",
     "title": "Russia launches missile strikes on Ukraine as ceasefire ends",
     "ts": "2026-12-26T15:22:26.266818+00:00"
+  },
+  "0eddfff173b3ea2a": {
+    "source": "DW",
+    "title": "Israel hits east Lebanon after strike kills Hezbollah leader",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
   },
   "0f19e168a1158b02": {
     "source": "France 24",
@@ -149,6 +159,11 @@
     "title": "Israel Says It Killed Head of Hamas' West Bank Headquarters in Gaza Strike",
     "ts": "2026-12-27T00:10:53.446619+00:00"
   },
+  "206db1f0ac5080db": {
+    "source": "Al-Monitor",
+    "title": "Israel central bank chief to step down nearly two years early",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
+  },
   "20ef2389e84e0786": {
     "source": "Al Jazeera",
     "title": "Iraq tightens security across Baghdad as Iran-backed fighters issue threats",
@@ -163,6 +178,11 @@
     "source": "AFP",
     "title": "Wave of US military aircraft positioning near Cuba: AFP analysis",
     "ts": "2026-12-27T00:10:55.310554+00:00"
+  },
+  "22c0f01cff06c97f": {
+    "source": "France 24",
+    "title": "Ousted Bangladesh PM Sheikh Hasina plans return from exile despite death sentence",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
   },
   "2594cdde0ce3f2c2": {
     "source": "CNBC",
@@ -209,6 +229,11 @@
     "title": "Suicide bomber kills 27 people, wounds about 20 at a funeral in northwestern Pakistan",
     "ts": "2026-12-24T15:58:21.573233+00:00"
   },
+  "2bfe2311c37b1933": {
+    "source": "AFP",
+    "title": "Bangladesh ex-leader Hasina pushes ahead with homecoming plan",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
   "2c393b7c1153fd7d": {
     "source": "Ahram Online",
     "title": "Egypt's Abdelatty meets Russia's Shoigu to discuss regional tensions, security",
@@ -218,6 +243,11 @@
     "source": "BBC",
     "title": "China warns of global economic chaos over US chip law",
     "ts": "2026-12-26T00:42:37.735712+00:00"
+  },
+  "2eaf3adad722b90f": {
+    "source": "Middle East Eye",
+    "title": "Houthis say 18 killed in strike on Taiz, Yemen government denies blame",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
   },
   "3009b4f6684fae71": {
     "source": "France 24",
@@ -384,6 +414,11 @@
     "title": "Three Indian sailors injured and two missing after attack on tanker off Oman",
     "ts": "2026-12-24T18:46:35.423751+00:00"
   },
+  "4a0bfa7f1f28fc38": {
+    "source": "CNBC",
+    "title": "Lawmakers recoil from potential war with Cuba, as Trump intensifies threats",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
   "4c205b39fd53b9f5": {
     "source": "Reuters",
     "title": "Chad President Deby says Boko Haram militants who killed 56 fled to Niger",
@@ -443,9 +478,6 @@
     "source": "BBC",
     "title": "Hezbollah's top military commander targeted in air strike, Israel says",
     "ts": "2026-12-27T00:10:52.997445+00:00"
-  },
-  "598bc25c18627e5b": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
   },
   "5d6b1fa7a4771414": {
     "source": "Mada Masr",
@@ -517,6 +549,11 @@
     "title": "Sudan says army clashing with RSF fighters who crossed border from Ethiopia",
     "ts": "2026-12-25T16:03:47.880885+00:00"
   },
+  "6ab2f16a47b202ad": {
+    "source": "The Guardian",
+    "title": "Israel escalates military action in Lebanon with airstrikes aimed at Hezbollah",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
+  },
   "6acac795340a77da": {
     "source": "The National",
     "title": "Saddam Haftar replaces father as eastern Libya's army chief",
@@ -531,6 +568,16 @@
     "source": "The Guardian",
     "title": "Pakistan bans Al Jazeera from operating in country in move that ‘undermines press freedom’",
     "ts": "2026-12-26T15:22:26.670856+00:00"
+  },
+  "6c3e60e02242a1d8": {
+    "source": "France 24",
+    "title": "Trump says he will not sign bill tightening AI chip export restrictions",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
+  "6c75d40fec850595": {
+    "source": "Mada Masr",
+    "title": "Appeals court recuses judge from Lina Attalah’s retrial",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
   },
   "6ca39529c377289b": {
     "source": "BBC",
@@ -552,13 +599,15 @@
     "title": "Kuwait accuses armed groups in Iraq of launching drone attack on Thursday",
     "ts": "2026-12-26T00:42:37.034473+00:00"
   },
+  "707a078017c4c58e": {
+    "source": "Washington Post",
+    "title": "Cuba’s president says any U.S. attack ‘would be unjustifiable’",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
   "724fd7f61d9e255b": {
     "source": "Reuters",
     "title": "Israeli shelling damages water pumping station in southern Syria",
     "ts": "2026-12-27T15:44:30.179314+00:00"
-  },
-  "74d46e2e46117b4b": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
   },
   "74e0cffbe78b680d": {
     "source": "Asharq Al-Awsat",
@@ -590,8 +639,10 @@
     "title": "Russia attacks Kyiv after Christmas ceasefire, one person killed",
     "ts": "2026-12-26T15:22:26.266818+00:00"
   },
-  "7807debd61659781": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
+  "779182c93a192804": {
+    "source": "AFP",
+    "title": "US lawmakers warn against launching Cuba military action",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
   },
   "7839423d0d91b2c3": {
     "source": "Ahram Online",
@@ -628,9 +679,6 @@
     "title": "Libyan authorities reopen Tripoli International Airport after 12 years of closure",
     "ts": "2026-12-24T20:16:55.868849+00:00"
   },
-  "7ba4c898727bad85": {
-    "ts": "2026-12-21T00:02:58.910122+00:00"
-  },
   "7c1e964c87349196": {
     "source": "WSJ",
     "title": "Oil Prices Rise as Middle East Shipping Risks Escalate",
@@ -666,6 +714,11 @@
     "title": "Kyiv, Moscow trade blame over ceasefire violations",
     "ts": "2026-12-25T16:03:53.166048+00:00"
   },
+  "820169d3dbc68df8": {
+    "source": "NPR",
+    "title": "Lawmakers warn Trump not to attack Cuba as US flexes its muscle",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
   "824931a91dc8b720": {
     "source": "The National",
     "title": "Pope Leo XIV decries suffering in Gaza, Sudan and Ukraine in Christmas message",
@@ -690,6 +743,11 @@
     "source": "France 24",
     "title": "France faces drug 'crisis' amid record cocaine seizures",
     "ts": "2026-12-23T00:49:35.725477+00:00"
+  },
+  "85b7b91c3e45bb2a": {
+    "source": "Financial Times",
+    "title": "Trump says China export controls bill will become law without his signature",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
   },
   "85d9e12efcec88ad": {
     "source": "France 24",
@@ -836,9 +894,6 @@
     "title": "Explosion involving Kataib Hezbollah vehicles kills five in Iraq",
     "ts": "2026-12-25T16:03:53.166048+00:00"
   },
-  "9ad0277be370d6e4": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
-  },
   "9ce86d0dcdd0e7ce": {
     "source": "BBC",
     "title": "Trump confirms deal to sell historic property near White House to his library foundation",
@@ -904,9 +959,6 @@
     "title": "Sudan: Rival armies clash near Ethiopian border, both claim victory",
     "ts": "2026-12-26T15:22:23.397063+00:00"
   },
-  "a85740622f38c975": {
-    "ts": "2026-12-21T00:02:58.910122+00:00"
-  },
   "a94864fc1f381e7c": {
     "source": "France 24",
     "title": "Finland summons Russian ambassador after 'serious and exceptional' violation of country's airspace",
@@ -936,9 +988,6 @@
     "source": "Haaretz",
     "title": "Iran-Backed Iraqi Militia Warns Residents to Move Away From U.S. Embassy",
     "ts": "2026-12-26T15:22:22.450656+00:00"
-  },
-  "af75714177dfbd5b": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
   },
   "afa922c407cf6746": {
     "source": "France 24",
@@ -990,9 +1039,6 @@
     "title": "Trump says he will sign a bill curbing China's access to advanced U.S. computing chips",
     "ts": "2026-12-26T00:42:37.735712+00:00"
   },
-  "b5878f78e561e635": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
-  },
   "b665f2e055e9ec28": {
     "source": "The Guardian",
     "title": "Nato to bolster defences after suspected Russian missile shot down over Finland",
@@ -1012,6 +1058,11 @@
     "source": "CNBC",
     "title": "Meta ordered to halt sales of smart glasses in the Netherlands",
     "ts": "2026-12-24T20:16:55.868849+00:00"
+  },
+  "b7a3554f8bdb68ec": {
+    "source": "CNBC",
+    "title": "Trump says he will let export-control bill become law without his signature",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
   },
   "b89ab8f76e56e4e7": {
     "source": "AP News",
@@ -1058,9 +1109,6 @@
     "title": "Strikes on Yemen kill at least two people - Region - World",
     "ts": "2026-12-26T15:22:22.977128+00:00"
   },
-  "c01049a1d33ed44a": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
-  },
   "c05f9966d1ebeaec": {
     "source": "Middle East Eye",
     "title": "Sisi initiated contact with Eisenkot with the hope of strengthening Israel ties, sources say",
@@ -1070,9 +1118,6 @@
     "source": "Middle East Eye",
     "title": "Ethiopia warns Sudan's RSF paramilitary against attacks from its soil",
     "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
-  "c0c8e11f2afa6c53": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
   },
   "c0f9d10738363b2c": {
     "source": "The National",
@@ -1249,6 +1294,11 @@
     "title": "Netanyahu rallies thousands against Israel’s new government in Tel Aviv",
     "ts": "2026-12-27T00:10:54.840068+00:00"
   },
+  "db96ad2fc815af09": {
+    "source": "The National",
+    "title": "Iran to raise defence spending so weapons can be produced 'around the clock'",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
+  },
   "dec5f0a91fab22dc": {
     "source": "The Guardian",
     "title": "Hezbollah says top commander killed in Israeli strike near Beirut",
@@ -1274,13 +1324,20 @@
     "title": "Israeli fire kills at least 4 people in Gaza, and other Mideast news",
     "ts": "2026-12-26T15:22:22.977128+00:00"
   },
-  "e0946c08724bdccc": {
-    "ts": "2026-12-21T00:02:58.474009+00:00"
-  },
   "e0d6a37e8c0e75f3": {
     "source": "Washington Post",
     "title": "Ukraine’s Christmas ceasefire ends with missiles and drones",
     "ts": "2026-12-27T00:10:54.840068+00:00"
+  },
+  "e173508b09721a44": {
+    "source": "WSJ",
+    "title": "Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
+  "e21d5ce171d24c51": {
+    "source": "Financial Times",
+    "title": "US builds up military presence near Cuba as speculation of strike mounts",
+    "ts": "2026-12-28T00:20:39.253846+00:00"
   },
   "e236726feffa9d54": {
     "source": "The Guardian",
@@ -1311,6 +1368,11 @@
     "source": "France 24",
     "title": "Ukraine, Russia say Christmas truce largely holding despite violations reported by both sides",
     "ts": "2026-12-24T20:16:55.868849+00:00"
+  },
+  "e8e9bb1c39f19ac4": {
+    "source": "Al-Monitor",
+    "title": "Houthis, Yemeni government forces exchange blame over deadly Taiz market strike",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
   },
   "e94a7afcd4e1b8f9": {
     "source": "BBC",
@@ -1391,6 +1453,11 @@
     "source": "Middle East Eye",
     "title": "Israel kills Hezbollah chief of staff Bilal Abu Issa in air strike near Beirut",
     "ts": "2026-12-27T15:44:28.993811+00:00"
+  },
+  "fb0a39300119230a": {
+    "source": "Reuters",
+    "title": "Israeli military says it will strike Hezbollah in Bekaa after killing group's commander",
+    "ts": "2026-12-28T00:20:38.865169+00:00"
   },
   "fef65802f4312d72": {
     "source": "Asharq Al-Awsat",
