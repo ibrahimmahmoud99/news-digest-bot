@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import bot
+from digest import state as digest_state
 
 
 def _art(idx: int, source: str, *, snippet: str = "Detailed snippet", score: float = 75.0) -> bot.Article:
@@ -67,7 +68,7 @@ class SourceMetricsAndAIReviewTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir) / "source_metrics.json"
-            with mock.patch.object(bot, "SOURCE_METRICS_PATH", tmp_path):
+            with mock.patch.object(digest_state, "SOURCE_METRICS_PATH", tmp_path):
                 bot.save_source_metrics(metrics)
                 reloaded = bot.load_source_metrics()
         self.assertEqual(reloaded["Reuters"]["avg_quality_score"], 67.0)

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import bot
+from digest import state as digest_state
 
 
 class HealthMonitoringTest(unittest.TestCase):
@@ -33,7 +34,7 @@ class HealthMonitoringTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir) / "feed_health.json"
-            with mock.patch.object(bot, "FEED_HEALTH_PATH", tmp_path):
+            with mock.patch.object(digest_state, "FEED_HEALTH_PATH", tmp_path):
                 bot.save_feed_health(health)
                 reloaded = bot.load_feed_health()
         self.assertEqual(reloaded["https://bad.example/rss"]["consecutive_failures"], 3)
@@ -84,7 +85,7 @@ class HealthMonitoringTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir) / "run_history.json"
-            with mock.patch.object(bot, "RUN_HISTORY_PATH", tmp_path):
+            with mock.patch.object(digest_state, "RUN_HISTORY_PATH", tmp_path):
                 bot.save_run_history([rec_primary] * 5 + [rec_fallback], limit=3)
                 loaded = bot.load_run_history()
         self.assertEqual(len(loaded), 3)
