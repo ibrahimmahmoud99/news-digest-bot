@@ -296,5 +296,43 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-28T19:29:22.937063+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 140,
+    "selected": 7,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 11.0,
+    "gemini_s": 8.6,
+    "total_s": 22.7,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 10,
+      "regional_balance": 9,
+      "global_relevance_ar": 9,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة لأهم الأحداث الإقليمية والدولية البارزة مثل الضربات الأمريكية على كوبا والتوترات في العراق وإيران.",
+        "صياغة دقيقة ومحكمة للتقارير مع الحفاظ على وضوح المعنى دون الحاجة للنقر على الروابط."
+      ],
+      "missed_stories_ar": [],
+      "improvements_ar": [
+        "الحفاظ على التنوع عبر إدراج مصادر إضافية من وكالات عربية ودولية بدلاً من الاعتماد المكثف على صحيفة بعينها مثل The National.",
+        "التوسع أحياناً في تغطية الشأن الداخلي المصري أو الخليجي عند توفر تقارير اقتصادية أو سياسية بارزة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
