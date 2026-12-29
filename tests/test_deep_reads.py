@@ -18,6 +18,7 @@ class DeepReadsAndColumnistsTest(unittest.TestCase):
         )
         self.assertEqual(bot.extract_author({"author": "admin"}), "")
         self.assertEqual(bot.extract_author({"author": "staff_writer_01"}), "")
+        self.assertEqual(bot.extract_author({"author": "FRANCE 24"}, source_name="France 24"), "")
 
     def test_infer_content_kind_detects_nyt_investigations_and_opinions(self) -> None:
         kind_inv = bot.infer_content_kind(

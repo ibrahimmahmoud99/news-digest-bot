@@ -179,7 +179,7 @@ def extract_snippet(entry: dict, title: str, is_gnews: bool, max_snippet_chars: 
     return snippet
 
 
-def extract_author(entry: dict) -> str:
+def extract_author(entry: dict, source_name: str = "") -> str:
     raw = entry.get("author") or entry.get("dc_creator") or ""
     if not raw:
         authors = entry.get("authors")
@@ -195,6 +195,11 @@ def extract_author(entry: dict) -> str:
         cleaned = cleaned[3:].strip()
     # Reject internal CMS slugs (e.g. 'admin', 'editor', 'staff_writer') with no capitalization or spaces.
     if not cleaned or re.fullmatch(r"[a-z0-9._-]+", cleaned):
+        return ""
+    if source_name and (
+        cleaned.lower() == source_name.strip().lower()
+        or normalize_source_name(cleaned).lower() == source_name.strip().lower()
+    ):
         return ""
     if len(cleaned) > 90:
         cleaned = cleaned[:87].rstrip() + "..."
@@ -372,7 +377,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 sb["dup_seen"] += 1
                 continue
 
-            author = "" if is_gnews else extract_author(entry)
+            author = "" if is_gnews else extract_author(entry, source_name=source_name)
             haystack = f"{title} {snippet}"
             matched_watch = tuple(name for name, _, pat in watch_patterns if pat.search(haystack))
             regional_hint = bool(matched_watch or (regional_re and regional_re.search(haystack)))
