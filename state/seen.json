@@ -34,6 +34,11 @@
     "title": "Ukraine, Russia Begin Fragile Christmas Truce",
     "ts": "2026-12-24T18:46:35.749558+00:00"
   },
+  "06d0e3d603507573": {
+    "source": "The Guardian",
+    "title": "Ukraine has paid a heavy price to adapt to modern warfare. My message to other nations: learn from us | Valerii Zaluzhnyi",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
+  },
   "07289d6aae2f6903": {
     "source": "Times of Israel",
     "title": "South Korea’s parliament approves expanding naval mission closer to Strait of Hormuz",
@@ -58,6 +63,11 @@
     "source": "Washington Post",
     "title": "Gaza death toll passes 75,000, Health Ministry says",
     "ts": "2026-12-29T16:50:17.381143+00:00"
+  },
+  "08c3910338b49a5e": {
+    "source": "The National",
+    "title": "A new Israeli leader brings little relief for Palestinians",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
   },
   "0a3341518b88999d": {
     "source": "L'Orient Today",
@@ -199,10 +209,20 @@
     "title": "Wave of US military aircraft positioning near Cuba: AFP analysis",
     "ts": "2026-12-27T00:10:55.310554+00:00"
   },
+  "22672e644e315813": {
+    "source": "Middle East Eye",
+    "title": "Saudi billionaire sells stakes in US, Chinese companies as he pivots to Saudi economy",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
+  },
   "22c0f01cff06c97f": {
     "source": "France 24",
     "title": "Ousted Bangladesh PM Sheikh Hasina plans return from exile despite death sentence",
     "ts": "2026-12-28T00:20:39.253846+00:00"
+  },
+  "23d1131b561166f4": {
+    "source": "France 24",
+    "title": "REPLAY: UN chief urges end to military action in Cuba after US strikes",
+    "ts": "2026-12-29T23:12:03.591542+00:00"
   },
   "25a14853305897ee": {
     "source": "Ahram Online",
@@ -329,6 +349,11 @@
     "title": "Boko Haram attack kills dozens of Chadian soldiers",
     "ts": "2026-12-26T15:22:26.266818+00:00"
   },
+  "359882e9eeef7813": {
+    "source": "The Guardian",
+    "title": "The Guardian view on Russia: an insecure Putin will rely more on provocation | Editorial",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
+  },
   "370f8ace80225c4c": {
     "source": "The Guardian",
     "title": "Vodafone says ‘limited information about some customers’ accessed in cyber-attack",
@@ -353,6 +378,11 @@
     "source": "Times of Israel",
     "title": "IDF strikes Hezbollah’s latest military chief in Lebanon, believes he was likely killed",
     "ts": "2026-12-27T00:10:52.997445+00:00"
+  },
+  "396e132448f61ddd": {
+    "source": "BBC",
+    "title": "US defends attack on Cuba after fierce criticism from China and Russia at emergency UN meeting",
+    "ts": "2026-12-29T23:12:03.591542+00:00"
   },
   "3aeaa2a8116f1530": {
     "source": "The National",
@@ -398,6 +428,11 @@
     "source": "Reuters",
     "title": "Oil slips as Trump eases Iran fears, but set for big annual gain",
     "ts": "2026-12-24T20:16:55.439835+00:00"
+  },
+  "408c4c783404077d": {
+    "source": "The Guardian",
+    "title": "‘Shut in that dark room, I lost track of time’: the women abducted and raped in revenge against Assad’s regime",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
   },
   "4170fff08383d035": {
     "source": "Washington Post",
@@ -484,6 +519,11 @@
     "title": "Lawmakers recoil from potential war with Cuba, as Trump intensifies threats",
     "ts": "2026-12-28T00:20:39.253846+00:00"
   },
+  "4b54c94b4ec219fa": {
+    "source": "New York Times",
+    "title": "Hezbollah Rebuilt With Aid of Ousted Assad’s Regime’s Arms in Syria",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
+  },
   "4b64d6cbc9262d5f": {
     "source": "The Guardian",
     "title": "US ‘may go all the way’, says Trump as world leaders condemn strikes on Cuba",
@@ -518,6 +558,11 @@
     "source": "WSJ",
     "title": "Houthi Attack Kills Two in Saudi Capital",
     "ts": "2026-12-27T00:10:53.878015+00:00"
+  },
+  "5001c449ee626c88": {
+    "source": "Middle East Eye",
+    "title": "Ethiopian soldiers attacking Sudan’s Gedaref alongside RSF, witnesses say",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "508497f7331cb121": {
     "source": "Haaretz",
@@ -563,6 +608,11 @@
     "source": "BBC",
     "title": "Finland accuses Russia of new airspace violation, days after shooting down suspected missile",
     "ts": "2026-12-27T00:10:54.840068+00:00"
+  },
+  "572a2cdf7db74eb7": {
+    "source": "The National",
+    "title": "Kingdom Holding sells $2bn in global stocks including Citi, Meta and Uber",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "5739a6396f377ac2": {
     "source": "Al-Monitor",
@@ -618,6 +668,11 @@
     "source": "France 24",
     "title": "Russia restarts strikes across Ukraine",
     "ts": "2026-12-26T15:22:26.266818+00:00"
+  },
+  "6241a63cfc51f647": {
+    "source": "The National",
+    "title": "Iraq PM moves to integrate Iran-backed militia-linked formations into PMF",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "62620b46a0b2d20b": {
     "source": "Times of Israel",
@@ -703,6 +758,11 @@
     "source": "The National",
     "title": "Kuwait accuses armed groups in Iraq of launching drone attack on Thursday",
     "ts": "2026-12-26T00:42:37.034473+00:00"
+  },
+  "70129f6ed5a27850": {
+    "source": "Asharq Al-Awsat",
+    "title": "Saudi Arabia's Kingdom Holding Sells $2 Billion in Foreign Stakes",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "707a078017c4c58e": {
     "source": "Washington Post",
@@ -923,6 +983,11 @@
     "source": "AP News",
     "title": "Israeli fire kills at least 10 people in Gaza, and other Mideast news",
     "ts": "2026-12-27T00:10:53.446619+00:00"
+  },
+  "93c187dbffd0d2a1": {
+    "source": "Middle East Eye",
+    "title": "Trump was briefed on Israeli intelligence asserting a Cuba drone threat: Report",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "9476ff13f2f51150": {
     "source": "Reuters",
@@ -1249,6 +1314,11 @@
     "title": "Houthi attacks cause deaths and injuries in Saudi Arabia and Yemen",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "c3437e602151543a": {
+    "source": "NPR",
+    "title": "U.S. defends Cuba strikes during U.N. Security Council emergency meeting",
+    "ts": "2026-12-29T23:12:03.591542+00:00"
+  },
   "c3ce50146c9a6b80": {
     "source": "NPR",
     "title": "U.S. and China agree to extend their trade truce for 6 months",
@@ -1278,6 +1348,11 @@
     "source": "Washington Post",
     "title": "Putin tells Finland’s president a malfunction sent missile into Finnish territory",
     "ts": "2026-12-29T03:17:28.800934+00:00"
+  },
+  "c978c941c7dc3ccb": {
+    "source": "Al Jazeera",
+    "title": "10-year-old Palestinian girl killed by Israeli gunfire in Gaza",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
   },
   "ca7d6130b8dfeec1": {
     "source": "Middle East Eye",
@@ -1329,6 +1404,11 @@
     "title": "Lebanese flights could be diverted to Damascus airport if needed, officials say",
     "ts": "2026-12-29T16:50:17.733076+00:00"
   },
+  "cea216c3fef96067": {
+    "source": "Al-Monitor",
+    "title": "Exclusive-Trump was briefed on Israeli intelligence asserting a Cuba drone threat, sources say",
+    "ts": "2026-12-29T23:12:03.300627+00:00"
+  },
   "ceafcf8e55326620": {
     "source": "AFP",
     "title": "Russia restarts strikes across Ukraine as Christmas ceasefire ends",
@@ -1363,6 +1443,11 @@
     "source": "Al-Monitor",
     "title": "Pope hopes 'peace of Christmas' will spread around the world",
     "ts": "2026-12-25T00:54:18.125891+00:00"
+  },
+  "d23f490b37b2db36": {
+    "source": "Asharq Al-Awsat",
+    "title": "Report: Hezbollah Exploited Chaos After Assad’s Fall to Rebuild Its Military Capabilities",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
   },
   "d2b3d94936ac7d03": {
     "source": "AP News",
@@ -1523,6 +1608,16 @@
     "source": "France 24",
     "title": "US strikes Cuba in a major escalation leading to a diplomatic rupture",
     "ts": "2026-12-28T19:29:21.165406+00:00"
+  },
+  "ea102e36fc6dd4e6": {
+    "source": "The Guardian",
+    "title": "The Guardian view on Trump and Cuba: this president is normalising rogue state behaviour | Editorial",
+    "ts": "2026-12-29T23:12:04.022507+00:00"
+  },
+  "ea51cd875ffe0bbb": {
+    "source": "France 24",
+    "title": "Poland's Tusk warns of Russian attempts to divide NATO with airspace violations",
+    "ts": "2026-12-29T23:12:03.591542+00:00"
   },
   "eb2ffe3c830062c2": {
     "source": "WSJ",

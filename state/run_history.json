@@ -414,5 +414,60 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-29T23:12:05.725005+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 37,
+    "feeds_total": 50,
+    "failed_feeds": [
+      "Al-Monitor (Google News)",
+      "The National (Google News)",
+      "Ahram Online (Google News)",
+      "Haaretz (Google News)",
+      "Times of Israel (Google News)",
+      "L'Orient Today (Google News)",
+      "Reuters (Google News)",
+      "AP News (Google News)",
+      "AFP (Google News)",
+      "WSJ (Google News)",
+      "Washington Post (Google News)",
+      "Financial Times (Google News)",
+      "Regional Boost (Google News)"
+    ],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 125,
+    "selected": 13,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 115.9,
+    "gemini_s": 7.8,
+    "total_s": 126.5,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 9,
+      "regional_balance": 9,
+      "global_relevance_ar": 9,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة للتحقيقات الاستقصائية العميقة المتعلقة بإعادة بناء حزب الله من مخلفات نظام الأسد.",
+        "حسن اختيار وتحرير الملخصات الإقليمية والعالمية مع تجنب التشتت والقصص الهامشية."
+      ],
+      "missed_stories_ar": [
+        "مقالة مايكل يونغ التحليلية حول تجنب جر الجيش اللبناني إلى النزاع.",
+        "تحقيق فارين بوليسي عن تداعيات حرب إيران على المشهد العالمي."
+      ],
+      "improvements_ar": [
+        "التركيز بشكل أكبر على مقالات الرأي الإقليمية العميقة المتوفرة مثل طروحات مايكل يونغ بدلاً من الاكتفاء ببعض تقارير الوكالات المعياريّة.",
+        "إبراز الأبعاد الاقتصادية الاستراتيجية في منطقة الخليج بشكل أعمق عبر مقالات التحليل المتخصصة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]

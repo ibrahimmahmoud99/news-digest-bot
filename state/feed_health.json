@@ -4,7 +4,7 @@
     "consecutive_failures": 0,
     "label": "Asharq Al-Awsat (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.bbci.co.uk/news/business/rss.xml": {
@@ -12,7 +12,7 @@
     "consecutive_failures": 0,
     "label": "BBC (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml": {
@@ -20,7 +20,7 @@
     "consecutive_failures": 0,
     "label": "BBC (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.bbci.co.uk/news/world/rss.xml": {
@@ -28,7 +28,15 @@
     "consecutive_failures": 0,
     "label": "BBC (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://feeds.content.dowjones.io/public/rss/RSSOpinion": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "WSJ (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.content.dowjones.io/public/rss/RSSWorldNews": {
@@ -36,7 +44,7 @@
     "consecutive_failures": 0,
     "label": "WSJ (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.npr.org/1004/rss.xml": {
@@ -44,7 +52,15 @@
     "consecutive_failures": 0,
     "label": "NPR (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://feeds.washingtonpost.com/rss/opinions": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "Washington Post (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://feeds.washingtonpost.com/rss/world": {
@@ -52,119 +68,127 @@
     "consecutive_failures": 0,
     "label": "Washington Post (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
-  "https://news.google.com/rss/search?q=(site:reuters.com+OR+site:apnews.com+OR+site:afp.com+OR+site:wsj.com+OR+site:washingtonpost.com+OR+site:ft.com+OR+site:theguardian.com)+(%22Middle+East%22+OR+Gaza+OR+Israel+OR+Iran+OR+Egypt+OR+Saudi+OR+Syria+OR+Lebanon+OR+Yemen+OR+Iraq+OR+Jordan+OR+UAE+OR+Qatar+OR+Sudan)+when:14h&hl=en-US&gl=US&ceid=US:en": {
+  "https://foreignpolicy.com/feed/": {
     "consecutive_empty": 0,
     "consecutive_failures": 0,
-    "label": "Regional Boost (Google News)",
+    "label": "Foreign Policy (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
+  },
+  "https://news.google.com/rss/search?q=(site:nytimes.com+OR+site:reuters.com+OR+site:apnews.com+OR+site:afp.com+OR+site:wsj.com+OR+site:washingtonpost.com+OR+site:ft.com+OR+site:theguardian.com)+(%22Middle+East%22+OR+Gaza+OR+Israel+OR+Iran+OR+Egypt+OR+Saudi+OR+Syria+OR+Lebanon+OR+Yemen+OR+Iraq+OR+Jordan+OR+UAE+OR+Qatar+OR+Sudan)+when:14h&hl=en-US&gl=US&ceid=US:en": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 1,
+    "label": "Regional Boost (Google News)",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=(site:nytimes.com+OR+site:reuters.com+OR+site:apnews.com+OR+site:afp.com+OR+site:wsj.com+OR+site:washingtonpost.com+",
+    "last_ok_ts": "",
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:afp.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "AFP (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:afp.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:al-monitor.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Al-Monitor (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:al-monitor.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:apnews.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "AP News (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:apnews.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:english.ahram.org.eg+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Ahram Online (Google News)",
-    "last_error": "",
+    "last_error": "429 Client Error: Too Many Requests for url: https://news.google.com/rss/search?q=site:english.ahram.org.eg+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:ft.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Financial Times (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:ft.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:haaretz.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Haaretz (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:haaretz.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:reuters.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Reuters (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:reuters.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:thenationalnews.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "The National (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:thenationalnews.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:timesofisrael.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Times of Israel (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:timesofisrael.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:today.lorientlejour.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "L'Orient Today (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:today.lorientlejour.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:washingtonpost.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "Washington Post (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:washingtonpost.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://news.google.com/rss/search?q=site:wsj.com+when:14h&hl=en-US&gl=US&ceid=US:en": {
     "consecutive_empty": 0,
-    "consecutive_failures": 0,
+    "consecutive_failures": 1,
     "label": "WSJ (Google News)",
-    "last_error": "",
+    "last_error": "503 Server Error: Service Unavailable for url: https://news.google.com/rss/search?q=site:wsj.com+when:14h&hl=en-US&gl=US&ceid=US:en",
     "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
-    "last_status": "ok"
+    "last_status": "failed"
   },
   "https://rss.dw.com/xml/rss-en-bus": {
     "consecutive_empty": 0,
     "consecutive_failures": 0,
     "label": "DW (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://rss.dw.com/xml/rss-en-world": {
@@ -172,7 +196,39 @@
     "consecutive_failures": 0,
     "label": "DW (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://rss.nytimes.com/services/xml/rss/nyt/Magazine.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "New York Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://rss.nytimes.com/services/xml/rss/nyt/MiddleEast.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "New York Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://rss.nytimes.com/services/xml/rss/nyt/Opinion.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "New York Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://rss.nytimes.com/services/xml/rss/nyt/World.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "New York Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362": {
@@ -180,7 +236,7 @@
     "consecutive_failures": 0,
     "label": "CNBC (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258": {
@@ -188,7 +244,7 @@
     "consecutive_failures": 0,
     "label": "CNBC (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.al-monitor.com/rss": {
@@ -196,7 +252,7 @@
     "consecutive_failures": 0,
     "label": "Al-Monitor (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.aljazeera.com/xml/rss/all.xml": {
@@ -204,7 +260,31 @@
     "consecutive_failures": 0,
     "label": "Al Jazeera (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.economist.com/international/rss.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "The Economist (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.economist.com/middle-east-and-africa/rss.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "The Economist (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.foreignaffairs.com/rss.xml": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "Foreign Affairs (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.france24.com/en/middle-east/rss": {
@@ -212,7 +292,7 @@
     "consecutive_failures": 0,
     "label": "France 24 (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.france24.com/en/rss": {
@@ -220,7 +300,23 @@
     "consecutive_failures": 0,
     "label": "France 24 (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.ft.com/opinion?format=rss": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "Financial Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.ft.com/the-big-read?format=rss": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "Financial Times (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.ft.com/world?format=rss": {
@@ -228,7 +324,7 @@
     "consecutive_failures": 0,
     "label": "Financial Times (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.madamasr.com/en/feed/": {
@@ -236,7 +332,7 @@
     "consecutive_failures": 0,
     "label": "Mada Masr (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.middleeasteye.net/rss": {
@@ -244,7 +340,39 @@
     "consecutive_failures": 0,
     "label": "Middle East Eye (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.project-syndicate.org/rss": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "Project Syndicate (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.theatlantic.com/feed/channel/international/": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "The Atlantic (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.theguardian.com/news/series/the-long-read/rss": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "The Guardian (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
+    "last_status": "ok"
+  },
+  "https://www.theguardian.com/uk/commentisfree/rss": {
+    "consecutive_empty": 0,
+    "consecutive_failures": 0,
+    "label": "The Guardian (RSS)",
+    "last_error": "",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.theguardian.com/world/middleeast/rss": {
@@ -252,7 +380,7 @@
     "consecutive_failures": 0,
     "label": "The Guardian (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.theguardian.com/world/rss": {
@@ -260,7 +388,7 @@
     "consecutive_failures": 0,
     "label": "The Guardian (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   },
   "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml": {
@@ -268,7 +396,7 @@
     "consecutive_failures": 0,
     "label": "The National (RSS)",
     "last_error": "",
-    "last_ok_ts": "2026-12-29T16:50:01.126479+00:00",
+    "last_ok_ts": "2026-12-29T23:11:55.078414+00:00",
     "last_status": "ok"
   }
 }
