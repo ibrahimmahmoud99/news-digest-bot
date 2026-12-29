@@ -334,5 +334,47 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-29T03:17:35.079420+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 34,
+    "feeds_total": 34,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 134,
+    "selected": 8,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 6.2,
+    "gemini_s": 6.4,
+    "total_s": 20.2,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 7,
+      "top_stories_coverage": 7,
+      "no_fluff": 8,
+      "ordering_logic": 8,
+      "summary_clarity": 8,
+      "regional_balance": 7,
+      "global_relevance_ar": 7,
+      "strengths_ar": [
+        "تغطية موفقة لأبرز التطورات الميدانية والجيوسياسية المتسارعة مثل أحداث مضيق هرمز وكوبا.",
+        "صياغة موجزة وواضحة لفقرة 'في 15 ثانية' تسهل القراءة السريعة."
+      ],
+      "missed_stories_ar": [
+        "إغفال تقارير ارتفاع حصيلة ضحايا حرب غزة إلى 75,000 قتيل.",
+        "تجاهل تداعيات الضربات الأمريكية على أسواق النفط وموقف دول الخليج."
+      ],
+      "improvements_ar": [
+        "تعزيز التغطية بقصص أكثر وزناً من العالم العربي بدلاً من إدراج مواضيع فرعية مثل تدريس تاريخ السود في بريطانيا.",
+        "تحسين التوازن الجغرافي وتضمين مصادر إقليمية بارزة مثل رويترز والشرق الأوسط.",
+        "مراعاة إدراج الأرقام والإحصاءات الهامة المتعلقة بالصراعات الإقليمية المباشرة في النشرة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
