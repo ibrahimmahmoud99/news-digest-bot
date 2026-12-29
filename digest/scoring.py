@@ -40,17 +40,39 @@ HIGH_IMPACT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 LOW_QUALITY_PATTERN = re.compile(
-    r"(?:live-blog|liveblog|in photos:|photo gallery|opinion:|editorial:|podcast:|horoscope|crossword)",
+    r"(?:live-blog|liveblog|in photos:|photo gallery|podcast:|horoscope|crossword|wordle|quiz:|"
+    r"\bperfumer\b|\bfragrances?\b|\bhaute couture\b|\bfashion week\b|\btravel guide\b|\bhotel review\b|\brecipes?\b)",
     re.IGNORECASE,
 )
 BACKGROUND_EXPLAINER_PATTERN = re.compile(
     r"(?:\bwhat we know\b|\bexplainer\b|\bq&a\b|\btimeline\b|\bwho is\b|\bwhat to know\b|\beverything you need to know\b)",
     re.IGNORECASE,
 )
+INVESTIGATION_SIGNALS = re.compile(
+    r"(?:investigation|investigates?|exposé|exclusive|times investigation|"
+    r"special report|months of reporting|spent months|in-depth|"
+    r"how we reported|here['’]s how we|behind the reporting|"
+    r"the secret of|rebuilt with|looted|recruited)",
+    re.IGNORECASE,
+)
+DEEP_CONTENT_PATTERN = re.compile(
+    r"(?:\blong read\b|\bbig read\b|\bdeep dive\b|\bclandestine\b|\bessay\b|"
+    r"\bfeature\b|\bstrategy\b|\bdoctrine\b|\bgeopolitic\w*\b|\binside\s+(?:the|a)\b)",
+    re.IGNORECASE,
+)
 TIER_1_SOURCES = {
-    "Reuters", "AP News", "AFP", "Financial Times", "WSJ", "Washington Post",
-    "BBC", "The Guardian", "Al-Monitor", "Mada Masr", "The National", "Al Jazeera",
+    "New York Times", "Financial Times", "The Economist", "Foreign Affairs", "Foreign Policy",
+    "The Atlantic", "Project Syndicate", "WSJ", "Washington Post", "The Guardian",
+    "Reuters", "AP News", "AFP", "BBC", "Al-Monitor", "Mada Masr", "The National", "Al Jazeera",
 }
+DEEP_CONTENT_KINDS = {"longform", "opinion", "study"}
+
+
+def matches_priority_author(author: str, priority_authors: list[str] | set[str] | None) -> bool:
+    if not author or not priority_authors:
+        return False
+    author_low = author.lower()
+    return any(p.strip().lower() in author_low for p in priority_authors if p and p.strip())
 
 
 def compute_article_score(
@@ -58,47 +80,70 @@ def compute_article_score(
     *,
     now: datetime | None = None,
     lookback_hours: float = 14.0,
+    priority_authors: list[str] | set[str] | None = None,
 ) -> float:
-    """Score article quality & editorial substance (0-100) rather than relying on recency alone."""
+    """Score article editorial depth & substance (0-100), prioritizing investigations, long-form reports & top columnists."""
     ref_now = now or datetime.now(timezone.utc)
     score = 0.0
+    combined_text = f"{art.title} {art.snippet}"
 
-    # 1. Source credibility & editorial tier (0-25)
-    score += 25.0 if art.source in TIER_1_SOURCES else 18.0
+    # 1. Source credibility & editorial tier (0-22)
+    score += 22.0 if art.source in TIER_1_SOURCES else 15.0
 
-    # 2. Content depth: real snippet + direct publisher link (0-25)
+    # 2. Content depth: real snippet + direct publisher link (0-22)
     snip_len = len(art.snippet)
-    if snip_len >= 120:
-        score += 16.0
+    if snip_len >= 180:
+        score += 15.0
+    elif snip_len >= 100:
+        score += 12.0
     elif snip_len > 0:
-        score += 8.0
+        score += 7.0
     if art.is_direct_link:
-        score += 9.0
+        score += 7.0
 
-    # 3. High-impact editorial signals (0-25)
+    # 3. Primary editorial track bonus: investigations, longform reports, columnists & studies
+    if art.content_kind in ("longform", "study"):
+        score += 14.0
+    elif art.content_kind == "opinion":
+        score += 12.0 if art.author else 8.0
+
+    if art.author:
+        score += 3.0
+    if matches_priority_author(art.author, priority_authors):
+        score += 10.0
+
+    has_investigation_signal = bool(INVESTIGATION_SIGNALS.search(combined_text))
+    if has_investigation_signal:
+        score += 12.0
+
+    deep_hits = {m.group(0).lower() for m in DEEP_CONTENT_PATTERN.finditer(combined_text)}
+    score += min(2, len(deep_hits)) * 4.0
+
+    # 4. High-impact geopolitical/economic signals (0-18)
     title_hits = {m.group(0).lower() for m in HIGH_IMPACT_PATTERN.finditer(art.title)}
     snippet_hits = {m.group(0).lower() for m in HIGH_IMPACT_PATTERN.finditer(art.snippet)}
     distinct_hits = len(title_hits | snippet_hits)
-    score += min(4, distinct_hits) * 6.0
+    score += min(4, distinct_hits) * 4.0
     if title_hits:
-        score += 1.0
+        score += 2.0
 
-    # 4. Watch-file & regional relevance (0-15)
+    # 5. Watch-file & regional relevance (0-12)
     if art.watch_files:
-        score += 15.0
+        score += 12.0
     elif art.regional_hint:
         score += 5.0
 
-    # 5. Modest recency factor (0-10) so freshness helps break ties without overriding quality
+    # 6. Modest recency factor (0-6) so freshness helps break ties without overriding depth
     age_hours = max(0.0, (ref_now - art.published).total_seconds() / 3600.0)
     window = max(1.0, lookback_hours)
-    score += max(0.0, 10.0 * (1.0 - min(age_hours, window) / window))
+    score += max(0.0, 6.0 * (1.0 - min(age_hours, window) / window))
 
-    # 6. Penalize noisy live-blog micro-blurbs, photo galleries, minor opinion, and generic explainers
+    # 7. Penalize noisy live-blog micro-blurbs, photo galleries, lifestyle fluff, podcasts,
+    #    and generic explainers (but NEVER penalize a strong investigation with an explainer-like title).
     if LOW_QUALITY_PATTERN.search(art.link) or LOW_QUALITY_PATTERN.search(art.title):
-        score -= 15.0
-    if BACKGROUND_EXPLAINER_PATTERN.search(art.title):
-        score -= 8.0
+        score -= 18.0
+    if BACKGROUND_EXPLAINER_PATTERN.search(art.title) and not has_investigation_signal:
+        score -= 10.0
 
     return round(max(0.0, min(100.0, score)), 1)
 
@@ -109,16 +154,22 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
     reg_quota = int(config.get("max_regional_candidates", 90))
     glob_quota = int(config.get("max_global_candidates", 50))
     lookback_hours = float(config.get("lookback_hours", 14))
+    deep_lookback_hours = float(config.get("deep_lookback_hours", max(36.0, lookback_hours)))
+    priority_authors = config.get("priority_authors") or []
     now = datetime.now(timezone.utc)
 
     for art in articles:
         if art.quality_score <= 0.0:
-            art.quality_score = compute_article_score(art, now=now, lookback_hours=lookback_hours)
+            win = deep_lookback_hours if art.content_kind in DEEP_CONTENT_KINDS else lookback_hours
+            art.quality_score = compute_article_score(
+                art,
+                now=now,
+                lookback_hours=win,
+                priority_authors=priority_authors,
+            )
 
-    # Rank by objective news quality score (content depth, impact signals, source tier, watch-file fit)
-    # rather than raw recency alone.
-    def _rank_key(a: Article) -> tuple[float, datetime]:
-        return (a.quality_score, a.published)
+    def _rank_key(a: Article) -> tuple[bool, float, datetime]:
+        return (a.content_kind in DEEP_CONTENT_KINDS, a.quality_score, a.published)
 
     regional_all = sorted((a for a in articles if a.regional_hint), key=_rank_key, reverse=True)
     global_all = sorted((a for a in articles if not a.regional_hint), key=_rank_key, reverse=True)
@@ -140,11 +191,14 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
         buckets: dict[str, list[Article]] = {}
         for art in pool:
             buckets.setdefault(art.source, []).append(art)
-        # Order sources by their top article's watch-file match & quality score so high-impact
-        # reports from strong international and regional outlets appear first in round 1.
         source_order = sorted(
             buckets.keys(),
-            key=lambda s: (bool(buckets[s][0].watch_files), buckets[s][0].quality_score, buckets[s][0].published),
+            key=lambda s: (
+                buckets[s][0].content_kind in DEEP_CONTENT_KINDS,
+                bool(buckets[s][0].watch_files),
+                buckets[s][0].quality_score,
+                buckets[s][0].published,
+            ),
             reverse=True,
         )
         interleaved: list[Article] = []
@@ -160,33 +214,89 @@ def select_balanced_candidates(articles: list[Article], config: dict) -> list[Ar
             round_idx += 1
         return interleaved
 
-    reg_pool = _interleave_by_source(_cap_source(regional_all))
-    glob_pool = _interleave_by_source(_cap_source(global_all))
+    has_deep = any(a.content_kind in DEEP_CONTENT_KINDS for a in articles)
+    if not has_deep or "max_deep_candidates" not in config:
+        reg_pool = _interleave_by_source(_cap_source(regional_all))
+        glob_pool = _interleave_by_source(_cap_source(global_all))
 
-    selected_reg = reg_pool[:reg_quota]
-    selected_glob = glob_pool[:glob_quota]
+        selected_reg = reg_pool[:reg_quota]
+        selected_glob = glob_pool[:glob_quota]
 
-    # Spillover: if one bucket didn't fill its quota, give the unused slots to the other.
-    rem_reg = reg_pool[len(selected_reg):]
-    rem_glob = glob_pool[len(selected_glob):]
+        rem_reg = reg_pool[len(selected_reg):]
+        rem_glob = glob_pool[len(selected_glob):]
 
-    combined = selected_reg + selected_glob
-    spare = max(0, max_candidates - len(combined))
-    if spare > 0 and rem_reg:
-        take = rem_reg[:spare]
-        selected_reg.extend(take)
-        spare -= len(take)
-    if spare > 0 and rem_glob:
-        take = rem_glob[:spare]
-        selected_glob.extend(take)
+        combined = selected_reg + selected_glob
+        spare = max(0, max_candidates - len(combined))
+        if spare > 0 and rem_reg:
+            take = rem_reg[:spare]
+            selected_reg.extend(take)
+            spare -= len(take)
+        if spare > 0 and rem_glob:
+            take = rem_glob[:spare]
+            selected_glob.extend(take)
 
-    return (selected_reg + selected_glob)[:max_candidates]
+        return (selected_reg + selected_glob)[:max_candidates]
+
+    # When deep content (longform reports, features, columnists) is present, reserve dedicated
+    # candidate slots first so breaking-news volume never crowds out deep journalism.
+    deep_quota = min(max_candidates, int(config.get("max_deep_candidates", 95)))
+    news_quota = max(0, max_candidates - deep_quota)
+
+    deep_reg = [a for a in regional_all if a.content_kind in DEEP_CONTENT_KINDS]
+    deep_glob = [a for a in global_all if a.content_kind in DEEP_CONTENT_KINDS]
+    news_reg = [a for a in regional_all if a.content_kind not in DEEP_CONTENT_KINDS]
+    news_glob = [a for a in global_all if a.content_kind not in DEEP_CONTENT_KINDS]
+
+    deep_reg_pool = _interleave_by_source(_cap_source(deep_reg))
+    deep_glob_pool = _interleave_by_source(_cap_source(deep_glob))
+    news_reg_pool = _interleave_by_source(_cap_source(news_reg))
+    news_glob_pool = _interleave_by_source(_cap_source(news_glob))
+
+    deep_reg_limit = max(1, round(deep_quota * (reg_quota / max(1, reg_quota + glob_quota))))
+    deep_glob_limit = max(0, deep_quota - deep_reg_limit)
+    sel_deep_reg = deep_reg_pool[:deep_reg_limit]
+    sel_deep_glob = deep_glob_pool[:deep_glob_limit]
+    deep_rem_reg = deep_reg_pool[len(sel_deep_reg):]
+    deep_rem_glob = deep_glob_pool[len(sel_deep_glob):]
+
+    deep_selected = sel_deep_reg + sel_deep_glob
+    deep_spare = max(0, deep_quota - len(deep_selected))
+    if deep_spare > 0 and deep_rem_reg:
+        take = deep_rem_reg[:deep_spare]
+        deep_selected.extend(take)
+        deep_spare -= len(take)
+    if deep_spare > 0 and deep_rem_glob:
+        take = deep_rem_glob[:deep_spare]
+        deep_selected.extend(take)
+        deep_spare -= len(take)
+
+    # Any unused deep slots spill over to secondary news so we don't waste candidate budget.
+    effective_news_quota = news_quota + deep_spare
+    news_reg_limit = max(0, round(effective_news_quota * (reg_quota / max(1, reg_quota + glob_quota))))
+    news_glob_limit = max(0, effective_news_quota - news_reg_limit)
+    sel_news_reg = news_reg_pool[:news_reg_limit]
+    sel_news_glob = news_glob_pool[:news_glob_limit]
+    news_rem_reg = news_reg_pool[len(sel_news_reg):]
+    news_rem_glob = news_glob_pool[len(sel_news_glob):]
+
+    news_selected = sel_news_reg + sel_news_glob
+    news_spare = max(0, effective_news_quota - len(news_selected))
+    if news_spare > 0 and news_rem_reg:
+        take = news_rem_reg[:news_spare]
+        news_selected.extend(take)
+        news_spare -= len(take)
+    if news_spare > 0 and news_rem_glob:
+        take = news_rem_glob[:news_spare]
+        news_selected.extend(take)
+
+    return (deep_selected + news_selected)[:max_candidates]
 
 
 def build_fallback_headlines_digest(articles: list[Article], config: dict) -> NewsDigest:
     """Build a clean headlines-only digest when every AI model is temporarily unavailable."""
-    max_regional = int(config.get("max_regional", 8))
-    max_global = int(config.get("max_global", 4))
+    max_deep = int(config.get("max_deep_reads", 6))
+    max_regional = int(config.get("max_regional", 4))
+    max_global = int(config.get("max_global", 2))
 
     def _pick(pool: list[tuple[int, Article]], limit: int) -> list[tuple[int, Article]]:
         picked: list[tuple[int, Article]] = []
@@ -206,10 +316,20 @@ def build_fallback_headlines_digest(articles: list[Article], config: dict) -> Ne
             picked.append(item)
         return picked
 
-    reg_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if a.regional_hint]
-    glob_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if not a.regional_hint]
+    deep_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if a.content_kind in DEEP_CONTENT_KINDS]
+    used_deep = {idx for idx, _ in _pick(deep_pool, max_deep)}
+    reg_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if a.regional_hint and idx not in used_deep]
+    glob_pool = [(idx, a) for idx, a in enumerate(articles, start=1) if not a.regional_hint and idx not in used_deep]
 
     items: list[DigestItem] = []
+    for idx, art in _pick(deep_pool, max_deep):
+        if art.content_kind == "opinion":
+            stype = "column_opinion"
+        elif INVESTIGATION_SIGNALS.search(f"{art.title} {art.snippet}"):
+            stype = "investigation"
+        else:
+            stype = "deep_analysis"
+        items.append(DigestItem(id=idx, category="deep_read", story_type=stype, summary_ar=""))
     for idx, _ in _pick(reg_pool, max_regional):
         items.append(DigestItem(id=idx, category="regional", summary_ar=""))
     for idx, _ in _pick(glob_pool, max_global):

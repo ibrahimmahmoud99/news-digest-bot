@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from calendar import timegm
@@ -11,7 +12,7 @@ from urllib.parse import urlparse
 import feedparser
 import requests
 
-from digest.models import Article, FetchResult, FetchStats
+from digest.models import Article, ContentKind, FetchResult, FetchStats
 from digest.scoring import (
     compile_regional_pattern,
     compile_watch_file_patterns,
@@ -27,6 +28,10 @@ HTTP_HEADERS = {
 }
 
 SOURCE_ALIASES = {
+    "the new york times": "New York Times",
+    "new york times": "New York Times",
+    "nytimes": "New York Times",
+    "nyt": "New York Times",
     "the wall street journal": "WSJ",
     "wall street journal": "WSJ",
     "wsj": "WSJ",
@@ -40,6 +45,12 @@ SOURCE_ALIASES = {
     "afp": "AFP",
     "financial times": "Financial Times",
     "the guardian": "The Guardian",
+    "the economist": "The Economist",
+    "economist": "The Economist",
+    "foreign affairs": "Foreign Affairs",
+    "foreign policy": "Foreign Policy",
+    "the atlantic": "The Atlantic",
+    "project syndicate": "Project Syndicate",
     "al-monitor": "Al-Monitor",
     "al monitor": "Al-Monitor",
     "middle east eye": "Middle East Eye",
@@ -168,18 +179,97 @@ def extract_snippet(entry: dict, title: str, is_gnews: bool, max_snippet_chars: 
     return snippet
 
 
+def extract_author(entry: dict) -> str:
+    raw = entry.get("author") or entry.get("dc_creator") or ""
+    if not raw:
+        authors = entry.get("authors")
+        if isinstance(authors, list):
+            names = [
+                str(a.get("name", "")).strip()
+                for a in authors
+                if isinstance(a, dict) and a.get("name")
+            ]
+            raw = ", ".join(names[:3])
+    cleaned = clean_html(str(raw)).strip()
+    if cleaned.lower().startswith("by "):
+        cleaned = cleaned[3:].strip()
+    # Reject internal CMS slugs (e.g. 'admin', 'editor', 'staff_writer') with no capitalization or spaces.
+    if not cleaned or re.fullmatch(r"[a-z0-9._-]+", cleaned):
+        return ""
+    if len(cleaned) > 90:
+        cleaned = cleaned[:87].rstrip() + "..."
+    return cleaned
+
+
+_OPINION_FEED_OR_URL_RE = re.compile(
+    r"(?:/opinion(?:s)?\b|/commentisfree\b|/rssopinion\b|/column(?:s|ist)?\b|/op-ed\b|/editorial\b|project-syndicate\.org)",
+    re.IGNORECASE,
+)
+_OPINION_TITLE_RE = re.compile(
+    r"(?:^\s*(?:opinion|editorial|op-ed|comment|column)\s*:|\bguest essay\b|\bopinion\s*\|)",
+    re.IGNORECASE,
+)
+_LONGFORM_FEED_OR_URL_RE = re.compile(
+    r"(?:/the-big-read\b|/the-long-read\b|/magazine\b|/long-read\b|/special-report\b|/investigation\b|-reporting\.html\b|/features?/)",
+    re.IGNORECASE,
+)
+_LONGFORM_TEXT_RE = re.compile(
+    r"(?:\b(?:a\s+)?(?:times|post|journal|ft|guardian)\s+investigation\b|"
+    r"\binvestigation\s+(?:found|finds|reveals|shows)\b|"
+    r"\bwe\s+spent\s+(?:months|weeks|a\s+year)\b|"
+    r"\bhere['’]s\s+how\s+we\b|"
+    r"\bthe\s+long\s+read\b|\bthe\s+big\s+read\b|\bspecial\s+report\b|"
+    r"\bdeep\s+dive\b|\bbehind\s+the\s+reporting\b|\bexclusive\s+investigation\b)",
+    re.IGNORECASE,
+)
+_CONTENT_KIND_PRIORITY: dict[str, int] = {
+    "study": 3,
+    "longform": 3,
+    "opinion": 2,
+    "news": 1,
+}
+
+
+def infer_content_kind(
+    title: str,
+    snippet: str,
+    link: str,
+    feed_url: str = "",
+    tags: list[str] | None = None,
+    default_kind: str = "news",
+) -> ContentKind:
+    url_haystack = f"{feed_url} {link}"
+    tag_haystack = " ".join(tags or [])
+    text_haystack = f"{title} {snippet}"
+
+    if _OPINION_FEED_OR_URL_RE.search(url_haystack) or _OPINION_TITLE_RE.search(title):
+        return "opinion"
+    if (
+        _LONGFORM_FEED_OR_URL_RE.search(url_haystack)
+        or _LONGFORM_TEXT_RE.search(text_haystack)
+        or _LONGFORM_FEED_OR_URL_RE.search(tag_haystack)
+    ):
+        return "longform"
+    if default_kind in ("longform", "opinion", "study", "news"):
+        return default_kind  # type: ignore[return-value]
+    return "news"
+
+
 def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[Article], FetchStats]:
     t0 = time.monotonic()
     now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
+    news_cutoff = now - timedelta(hours=config.get("lookback_hours", 14))
+    deep_cutoff = now - timedelta(hours=config.get("deep_lookback_hours", max(36, config.get("lookback_hours", 14))))
     regional_re = compile_regional_pattern(config.get("regional_keywords", []))
     watch_patterns = compile_watch_file_patterns(config)
     max_snippet_chars = int(config.get("max_snippet_chars", 900))
 
     tasks: list[tuple[str, bool, str]] = []
+    default_kind_by_source: dict[str, str] = {}
     for src in config.get("sources", []):
         configured_name = src["name"]
         infer_source = bool(src.get("infer_source_from_title", False))
+        default_kind_by_source[configured_name] = str(src.get("default_content_kind", "news"))
         for feed_url in src.get("feeds", []):
             tasks.append((configured_name, infer_source, feed_url))
 
@@ -218,6 +308,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
         configured_name = res.source_name
         infer_source = res.infer_source
         is_gnews = res.is_gnews
+        default_kind = default_kind_by_source.get(configured_name, "news")
         label = f"{configured_name} ({'Google News' if is_gnews else 'RSS'})"
         if not infer_source:
             _src_bucket(configured_name)["feeds_total"] += 1
@@ -253,7 +344,23 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 title = raw_title
                 source_name = configured_name
 
+            snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
+            tags = [
+                str(t.get("term", ""))
+                for t in (entry.get("tags") or [])
+                if isinstance(t, dict) and t.get("term")
+            ]
+            content_kind = infer_content_kind(
+                title=title,
+                snippet=snippet,
+                link=link,
+                feed_url=res.feed_url,
+                tags=tags,
+                default_kind=default_kind,
+            )
+
             published = extract_published(entry)
+            cutoff = deep_cutoff if content_kind in ("longform", "opinion", "study") else news_cutoff
             if published < cutoff:
                 continue
 
@@ -265,8 +372,7 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 sb["dup_seen"] += 1
                 continue
 
-            snippet = extract_snippet(entry, title, is_gnews, max_snippet_chars)
-
+            author = "" if is_gnews else extract_author(entry)
             haystack = f"{title} {snippet}"
             matched_watch = tuple(name for name, _, pat in watch_patterns if pat.search(haystack))
             regional_hint = bool(matched_watch or (regional_re and regional_re.search(haystack)))
@@ -281,6 +387,8 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 is_direct_link=not is_gnews,
                 regional_hint=regional_hint,
                 watch_files=matched_watch,
+                author=author,
+                content_kind=content_kind,
             )
 
             existing = by_key.get(key)
@@ -288,9 +396,19 @@ def fetch_articles(config: dict, seen: dict[str, dict[str, str]]) -> tuple[list[
                 by_key[key] = candidate
             else:
                 sb["dup_in_run"] += 1
-                # Prefer direct official RSS link or richer snippet.
-                cand_score = (candidate.is_direct_link, len(candidate.snippet))
-                exist_score = (existing.is_direct_link, len(existing.snippet))
+                # Prefer deeper content classification, direct official RSS link, named author, and richer snippet.
+                cand_score = (
+                    _CONTENT_KIND_PRIORITY.get(candidate.content_kind, 1),
+                    candidate.is_direct_link,
+                    bool(candidate.author),
+                    len(candidate.snippet),
+                )
+                exist_score = (
+                    _CONTENT_KIND_PRIORITY.get(existing.content_kind, 1),
+                    existing.is_direct_link,
+                    bool(existing.author),
+                    len(existing.snippet),
+                )
                 if cand_score > exist_score:
                     by_key[key] = candidate
 

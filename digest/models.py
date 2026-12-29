@@ -21,6 +21,9 @@ class TransientGeminiError(RuntimeError):
 
 
 
+ContentKind = Literal["longform", "opinion", "study", "news"]
+
+
 @dataclass
 class Article:
     key: str
@@ -33,28 +36,47 @@ class Article:
     regional_hint: bool = False
     watch_files: tuple[str, ...] = ()
     quality_score: float = 0.0
+    author: str = ""
+    content_kind: ContentKind = "news"
 
 
 class DigestItem(BaseModel):
     id: int = Field(description="Numeric ID of the selected article from the input list.")
-    category: Literal["regional", "global"] = Field(
-        description="'regional' for Middle East & Arab world news; 'global' for major world news."
+    category: Literal["deep_read", "regional", "global"] = Field(
+        description=(
+            "'deep_read' for PRIMARY long-form reports, investigations, magazine features, and major columnist/opinion articles; "
+            "'regional' for SECONDARY Middle East & Arab world breaking/daily news; "
+            "'global' for SECONDARY major world breaking/daily news."
+        )
     )
     importance_score: int = Field(
         default=5,
         ge=1,
         le=10,
         description=(
-            "Editorial importance score from 1 to 10 based on real-world political, diplomatic, "
-            "security, or economic consequence — NOT buzz or frequency across outlets."
+            "Editorial importance score from 1 to 10 based on analytical depth, investigative value, "
+            "or real-world political, diplomatic, security, or economic consequence — NOT buzz or frequency across outlets."
         ),
     )
-    story_type: Literal["new_development", "follow_up", "analysis", "background"] = Field(
+    story_type: Literal[
+        "new_development",
+        "follow_up",
+        "investigation",
+        "deep_analysis",
+        "column_opinion",
+        "background",
+    ] = Field(
         default="new_development",
         description=(
-            "Editorial classification: 'new_development' (new event/decision/statement), "
-            "'follow_up' (important new details or reactions to an ongoing story), "
-            "'analysis' (substantive interpretation), or 'background' (contextual explainer — exclude from daily briefing)."
+            "Editorial classification: "
+            "'new_development' (genuinely new event, decision, or official statement); "
+            "'follow_up' (important new details or reactions to an ongoing story); "
+            "'investigation' (original investigative reporting based on extensive original work, exclusive access, "
+            "months of reporting, or significant new evidence, e.g. Times Investigation or major exposés — HIGH VALUE, "
+            "NEVER classify as background); "
+            "'deep_analysis' (substantive long-form field reporting or high-value strategic analysis that reveals how systems work); "
+            "'column_opinion' (major columnist op-ed, signed essay, or strategic commentary by a named writer); "
+            "'background' (generic explainers, timelines, 'What we know', recaps — exclude from briefings)."
         ),
     )
     watch_file: str = Field(

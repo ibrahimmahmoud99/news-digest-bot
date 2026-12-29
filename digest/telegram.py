@@ -49,8 +49,10 @@ def format_digest_messages(
     header = "\n".join(header_parts)
 
     STORY_TYPE_LABELS = {
+        "investigation": "🕵️ تحقيق استقصائي",
+        "deep_analysis": "📖 تقرير مطول / تحليل",
+        "column_opinion": "✍️ مقال رأي / عمود",
         "follow_up": "🔄 متابعة",
-        "analysis": "🔎 تحليل",
     }
 
     valid_items: list[tuple[DigestItem, Article]] = []
@@ -95,12 +97,15 @@ def format_digest_messages(
     has_valid_top = top_id is not None and any(item.id == top_id for item, _ in valid_items)
 
     top_story_item: tuple[DigestItem, Article] | None = None
+    deep_read_items: list[tuple[DigestItem, Article]] = []
     regional_items: list[tuple[DigestItem, Article]] = []
     global_items: list[tuple[DigestItem, Article]] = []
 
     for item, art in valid_items:
         if has_valid_top and item.id == top_id:
             top_story_item = (item, art)
+        elif item.category == "deep_read":
+            deep_read_items.append((item, art))
         elif item.category == "regional":
             regional_items.append((item, art))
         else:
@@ -114,6 +119,7 @@ def format_digest_messages(
         rel_arts = related_map.get(item.id, [])
         safe_title = html.escape(art.title)
         safe_source = html.escape(art.source)
+        safe_author = html.escape(art.author.strip()) if art.author else ""
         safe_tag = html.escape(item.tag_ar.strip())
         safe_summary = html.escape(item.summary_ar.strip())
         safe_why = html.escape(item.why_it_matters_ar.strip())
@@ -126,6 +132,8 @@ def format_digest_messages(
         else:
             source_part = f"🏷 <i>{safe_source}</i>"
         meta_parts = [source_part]
+        if safe_author:
+            meta_parts.append(f"✍️ <i>{safe_author}</i>")
         if safe_tag:
             meta_parts.append(f"<b>[{safe_tag}]</b>")
         if safe_summary and item.story_type in STORY_TYPE_LABELS:
@@ -158,74 +166,102 @@ def format_digest_messages(
 
         return "\n".join(block_lines), [art, *rel_arts]
 
-    sections: list[tuple[str, list[Article]]] = [(header, [])]
-    if top_story_item is not None:
-        sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", []))
-        sections.append(_render_block(None, top_story_item[0], top_story_item[1], include_why=True))
+    news_sections: list[tuple[str, list[Article]]] = []
+    deep_sections: list[tuple[str, list[Article]]] = []
 
-    has_watch_files = any(item.watch_file.strip() for item, _ in regional_items)
+    top_is_deep = top_story_item is not None and top_story_item[0].category == "deep_read"
+    has_news_content = bool(regional_items or global_items or (top_story_item is not None and not top_is_deep))
+    has_deep_content = bool(deep_read_items or top_is_deep)
 
-    if regional_items:
-        sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", []))
-        if has_watch_files:
-            grouped: dict[str, list[tuple[DigestItem, Article]]] = {}
-            unmatched: list[tuple[DigestItem, Article]] = []
-            for item, art in regional_items:
-                wf = item.watch_file.strip()
-                if wf:
-                    grouped.setdefault(wf, []).append((item, art))
-                else:
-                    unmatched.append((item, art))
+    if has_news_content:
+        news_sections.append((header, []))
+        if top_story_item is not None and not top_is_deep:
+            news_sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", []))
+            news_sections.append(_render_block(None, top_story_item[0], top_story_item[1], include_why=True))
 
-            ordered_names: list[str] = []
-            for name in (watch_files_order or []):
-                if name in grouped and name not in ordered_names:
-                    ordered_names.append(name)
-            for name in grouped:
-                if name not in ordered_names:
-                    ordered_names.append(name)
+        has_watch_files = any(item.watch_file.strip() for item, _ in regional_items)
 
-            for name in ordered_names:
-                sections.append((f"📌 <b>{html.escape(name)}</b>", []))
-                for num, (item, art) in enumerate(_sort_by_importance(grouped[name]), start=1):
-                    sections.append(_render_block(num, item, art))
+        if regional_items:
+            news_sections.append(("━━━━━━━━━━━━━━━\n🌍 <b>أخبار إقليمية (الشرق الأوسط والعالم العربي)</b>", []))
+            if has_watch_files:
+                grouped: dict[str, list[tuple[DigestItem, Article]]] = {}
+                unmatched: list[tuple[DigestItem, Article]] = []
+                for item, art in regional_items:
+                    wf = item.watch_file.strip()
+                    if wf:
+                        grouped.setdefault(wf, []).append((item, art))
+                    else:
+                        unmatched.append((item, art))
 
-            if unmatched:
-                sections.append(("📌 <b>أخبار إقليمية أخرى</b>", []))
-                for num, (item, art) in enumerate(_sort_by_importance(unmatched), start=1):
-                    sections.append(_render_block(num, item, art))
-        else:
-            for num, (item, art) in enumerate(_sort_by_importance(regional_items), start=1):
-                sections.append(_render_block(num, item, art))
+                ordered_names: list[str] = []
+                for name in (watch_files_order or []):
+                    if name in grouped and name not in ordered_names:
+                        ordered_names.append(name)
+                for name in grouped:
+                    if name not in ordered_names:
+                        ordered_names.append(name)
 
-    if global_items:
-        sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", []))
-        for num, (item, art) in enumerate(_sort_by_importance(global_items), start=1):
-            sections.append(_render_block(num, item, art))
+                for name in ordered_names:
+                    news_sections.append((f"📌 <b>{html.escape(name)}</b>", []))
+                    for num, (item, art) in enumerate(_sort_by_importance(grouped[name]), start=1):
+                        news_sections.append(_render_block(num, item, art))
 
-    chunks: list[tuple[str, list[Article]]] = []
-    current_text = ""
-    current_articles: list[Article] = []
-    for part, arts_in_part in sections:
-        candidate = f"{current_text}\n\n{part}" if current_text else part
-        if len(candidate) <= TELEGRAM_MAX_LEN:
-            current_text = candidate
-            if arts_in_part:
-                current_articles.extend(arts_in_part)
-        else:
-            if current_text:
-                chunks.append((current_text, current_articles))
-            # If a single block exceeds the limit, strip HTML tags before truncating
-            # so Telegram never receives a broken tag.
-            if len(part) > TELEGRAM_MAX_LEN:
-                plain = html.escape(clean_html(part))
-                current_text = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
+                if unmatched:
+                    news_sections.append(("📌 <b>أخبار إقليمية أخرى</b>", []))
+                    for num, (item, art) in enumerate(_sort_by_importance(unmatched), start=1):
+                        news_sections.append(_render_block(num, item, art))
             else:
-                current_text = part
-            current_articles = list(arts_in_part)
-    if current_text:
-        chunks.append((current_text, current_articles))
+                for num, (item, art) in enumerate(_sort_by_importance(regional_items), start=1):
+                    news_sections.append(_render_block(num, item, art))
 
+        if global_items:
+            news_sections.append(("━━━━━━━━━━━━━━━\n🌐 <b>أخبار عالمية</b>", []))
+            for num, (item, art) in enumerate(_sort_by_importance(global_items), start=1):
+                news_sections.append(_render_block(num, item, art))
+
+    if has_deep_content:
+        deep_header_parts = [
+            "📖 <b>مختارات التقارير المطولة والمقالات</b>",
+            f"🕒 {html.escape(date_str)} (UTC{tz_offset_hours:+d})",
+        ]
+        if not has_news_content:
+            deep_header_parts.append("")
+            deep_header_parts.append(f"<i>{html.escape(digest.headline_ar.strip())}</i>")
+        deep_sections.append(("\n".join(deep_header_parts), []))
+        if top_is_deep and top_story_item is not None:
+            deep_sections.append(("━━━━━━━━━━━━━━━\n🔥 <b>الخبر الأهم</b>", []))
+            deep_sections.append(_render_block(None, top_story_item[0], top_story_item[1], include_why=True))
+        if deep_read_items:
+            deep_sections.append(("━━━━━━━━━━━━━━━\n📚 <b>أبرز التحقيقات والمقالات</b>", []))
+            for num, (item, art) in enumerate(_sort_by_importance(deep_read_items), start=1):
+                deep_sections.append(_render_block(num, item, art))
+
+    def _pack_chunks(section_list: list[tuple[str, list[Article]]]) -> list[tuple[str, list[Article]]]:
+        packed: list[tuple[str, list[Article]]] = []
+        current_text = ""
+        current_articles: list[Article] = []
+        for part, arts_in_part in section_list:
+            candidate = f"{current_text}\n\n{part}" if current_text else part
+            if len(candidate) <= TELEGRAM_MAX_LEN:
+                current_text = candidate
+                if arts_in_part:
+                    current_articles.extend(arts_in_part)
+            else:
+                if current_text:
+                    packed.append((current_text, current_articles))
+                # If a single block exceeds the limit, strip HTML tags before truncating
+                # so Telegram never receives a broken tag.
+                if len(part) > TELEGRAM_MAX_LEN:
+                    plain = html.escape(clean_html(part))
+                    current_text = plain[:TELEGRAM_MAX_LEN - 3].rstrip() + "..."
+                else:
+                    current_text = part
+                current_articles = list(arts_in_part)
+        if current_text:
+            packed.append((current_text, current_articles))
+        return packed
+
+    chunks = _pack_chunks(news_sections) + _pack_chunks(deep_sections)
     return chunks, selected_articles
 
 

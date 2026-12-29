@@ -15,9 +15,11 @@ from digest.fetch import (
     SOURCE_ALIASES,
     _fetch_single_feed,
     _http_get_feed,
+    extract_author,
     extract_published,
     extract_snippet,
     fetch_articles,
+    infer_content_kind,
     normalize_source_name,
     parse_google_news_title,
 )
@@ -32,6 +34,7 @@ from digest.models import (
     Article,
     BASE_DIR,
     CONFIG_PATH,
+    ContentKind,
     DigestItem,
     DigestReview,
     ENV_PATH,
@@ -46,13 +49,17 @@ from digest.models import (
 )
 from digest.scoring import (
     BACKGROUND_EXPLAINER_PATTERN,
+    DEEP_CONTENT_KINDS,
+    DEEP_CONTENT_PATTERN,
     HIGH_IMPACT_PATTERN,
+    INVESTIGATION_SIGNALS,
     LOW_QUALITY_PATTERN,
     TIER_1_SOURCES,
     build_fallback_headlines_digest,
     compile_regional_pattern,
     compile_watch_file_patterns,
     compute_article_score,
+    matches_priority_author,
     select_balanced_candidates,
 )
 from digest.state import (
@@ -138,8 +145,10 @@ def main() -> int:
     if args.fetch_only:
         for idx, art in enumerate(articles, start=1):
             tag = "REG" if art.regional_hint else "GLB"
+            kind_str = art.content_kind.upper()
+            auth_str = f" | By: {art.author}" if art.author else ""
             wf_str = f" [WF: {', '.join(art.watch_files)}]" if art.watch_files else ""
-            print(f"[{idx:02d}] [{tag}]{wf_str} ({art.source}) {art.title}")
+            print(f"[{idx:02d}] [{kind_str:8s}] [{tag}] [S={int(round(art.quality_score)):2d}]{wf_str} ({art.source}{auth_str}) {art.title}")
             if art.snippet:
                 print(f"     {art.snippet[:140]}...")
         return 0

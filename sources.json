@@ -13,19 +13,54 @@
   "headlines_fallback_on_transient": true,
   "timezone_offset_hours": 3,
   "lookback_hours": 14,
+  "deep_lookback_hours": 36,
   "max_per_source": 7,
-  "max_candidates_for_ai": 140,
-  "max_regional_candidates": 90,
-  "max_global_candidates": 50,
+  "max_candidates_for_ai": 150,
+  "max_deep_candidates": 95,
+  "max_regional_candidates": 95,
+  "max_global_candidates": 55,
   "max_snippet_chars": 900,
-  "max_regional": 8,
-  "max_global": 4,
+  "max_deep_reads": 6,
+  "max_regional": 5,
+  "max_global": 2,
   "seen_retention_days": 7,
   "recent_dedup_hours": 36,
   "recent_dedup_limit": 20,
   "feed_health_alert_threshold": 3,
   "run_history_limit": 60,
   "ai_editorial_review": true,
+  "priority_authors": [
+    "Thomas Friedman",
+    "Thomas L. Friedman",
+    "Nicholas Kristof",
+    "Bret Stephens",
+    "Ronen Bergman",
+    "Farnaz Fassihi",
+    "David E. Sanger",
+    "Christina Goldbaum",
+    "Gideon Rachman",
+    "Martin Wolf",
+    "Roula Khalaf",
+    "Andrew England",
+    "David Ignatius",
+    "Fareed Zakaria",
+    "Ishaan Tharoor",
+    "Martin Chulov",
+    "Simon Tisdall",
+    "Amos Harel",
+    "Aluf Benn",
+    "Zvi Bar'el",
+    "Gideon Levy",
+    "Kim Ghattas",
+    "Vali Nasr",
+    "Mohamed El-Erian",
+    "Mohamed A. El-Erian",
+    "Nouriel Roubini",
+    "Joseph E. Stiglitz",
+    "Joseph Stiglitz",
+    "Richard Haass",
+    "Kenneth Rogoff"
+  ],
   "regional_focus": "Middle East and the Arab world, with particular attention to Egypt and the Levant (Egypt, Palestine/Gaza, Israel, Lebanon, Syria, Jordan, Iraq) as well as the Gulf (Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman), Yemen, Iran, Sudan, Libya, and the Red Sea",
   "regional_keywords": [
     "middle east", "gaza", "israel", "israeli", "palestine", "palestinian", "hamas",
@@ -138,10 +173,21 @@
       ]
     },
     {
+      "name": "New York Times",
+      "group": "international",
+      "feeds": [
+        "https://rss.nytimes.com/services/xml/rss/nyt/MiddleEast.xml",
+        "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+        "https://rss.nytimes.com/services/xml/rss/nyt/Opinion.xml",
+        "https://rss.nytimes.com/services/xml/rss/nyt/Magazine.xml"
+      ]
+    },
+    {
       "name": "WSJ",
       "group": "international",
       "feeds": [
         "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+        "https://feeds.content.dowjones.io/public/rss/RSSOpinion",
         "https://news.google.com/rss/search?q=site:wsj.com+when:14h&hl=en-US&gl=US&ceid=US:en"
       ]
     },
@@ -150,6 +196,7 @@
       "group": "international",
       "feeds": [
         "https://feeds.washingtonpost.com/rss/world",
+        "https://feeds.washingtonpost.com/rss/opinions",
         "https://news.google.com/rss/search?q=site:washingtonpost.com+when:14h&hl=en-US&gl=US&ceid=US:en"
       ]
     },
@@ -157,6 +204,8 @@
       "name": "Financial Times",
       "group": "international",
       "feeds": [
+        "https://www.ft.com/the-big-read?format=rss",
+        "https://www.ft.com/opinion?format=rss",
         "https://www.ft.com/world?format=rss",
         "https://news.google.com/rss/search?q=site:ft.com+when:14h&hl=en-US&gl=US&ceid=US:en"
       ]
@@ -165,8 +214,51 @@
       "name": "The Guardian",
       "group": "international",
       "feeds": [
+        "https://www.theguardian.com/news/series/the-long-read/rss",
+        "https://www.theguardian.com/uk/commentisfree/rss",
         "https://www.theguardian.com/world/middleeast/rss",
         "https://www.theguardian.com/world/rss"
+      ]
+    },
+    {
+      "name": "The Economist",
+      "group": "magazines",
+      "default_content_kind": "longform",
+      "feeds": [
+        "https://www.economist.com/middle-east-and-africa/rss.xml",
+        "https://www.economist.com/international/rss.xml"
+      ]
+    },
+    {
+      "name": "Foreign Affairs",
+      "group": "magazines",
+      "default_content_kind": "longform",
+      "feeds": [
+        "https://www.foreignaffairs.com/rss.xml"
+      ]
+    },
+    {
+      "name": "Foreign Policy",
+      "group": "magazines",
+      "default_content_kind": "longform",
+      "feeds": [
+        "https://foreignpolicy.com/feed/"
+      ]
+    },
+    {
+      "name": "The Atlantic",
+      "group": "magazines",
+      "default_content_kind": "longform",
+      "feeds": [
+        "https://www.theatlantic.com/feed/channel/international/"
+      ]
+    },
+    {
+      "name": "Project Syndicate",
+      "group": "magazines",
+      "default_content_kind": "opinion",
+      "feeds": [
+        "https://www.project-syndicate.org/rss"
       ]
     },
     {
@@ -214,7 +306,7 @@
       "group": "regional",
       "infer_source_from_title": true,
       "feeds": [
-        "https://news.google.com/rss/search?q=(site:reuters.com+OR+site:apnews.com+OR+site:afp.com+OR+site:wsj.com+OR+site:washingtonpost.com+OR+site:ft.com+OR+site:theguardian.com)+(%22Middle+East%22+OR+Gaza+OR+Israel+OR+Iran+OR+Egypt+OR+Saudi+OR+Syria+OR+Lebanon+OR+Yemen+OR+Iraq+OR+Jordan+OR+UAE+OR+Qatar+OR+Sudan)+when:14h&hl=en-US&gl=US&ceid=US:en"
+        "https://news.google.com/rss/search?q=(site:nytimes.com+OR+site:reuters.com+OR+site:apnews.com+OR+site:afp.com+OR+site:wsj.com+OR+site:washingtonpost.com+OR+site:ft.com+OR+site:theguardian.com)+(%22Middle+East%22+OR+Gaza+OR+Israel+OR+Iran+OR+Egypt+OR+Saudi+OR+Syria+OR+Lebanon+OR+Yemen+OR+Iraq+OR+Jordan+OR+UAE+OR+Qatar+OR+Sudan)+when:14h&hl=en-US&gl=US&ceid=US:en"
       ]
     }
   ]

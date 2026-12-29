@@ -132,7 +132,7 @@ class NewsScoringAndEventMergeTest(unittest.TestCase):
             items=[
                 bot.DigestItem(id=1, category="regional", story_type="new_development", summary_ar="إعلان اتفاق جديد."),
                 bot.DigestItem(id=2, category="regional", story_type="follow_up", summary_ar="تصريح جديد حول الاتفاق."),
-                bot.DigestItem(id=3, category="regional", story_type="analysis", summary_ar="قراءة معمقة للاتفاق."),
+                bot.DigestItem(id=3, category="regional", story_type="deep_analysis", summary_ar="قراءة معمقة للاتفاق."),
                 bot.DigestItem(id=4, category="regional", story_type="background", summary_ar="خلفية تاريخية."),
             ],
         )
@@ -141,7 +141,7 @@ class NewsScoringAndEventMergeTest(unittest.TestCase):
         text = chunks[0][0]
         self.assertNotIn("🆕 تطور جديد", text)
         self.assertIn("🔄 متابعة", text)
-        self.assertIn("🔎 تحليل", text)
+        self.assertIn("📖 تقرير مطول / تحليل", text)
         self.assertNotIn("Explainer: What we know", text)
 
         # Explainer title should receive lower quality score than breaking news

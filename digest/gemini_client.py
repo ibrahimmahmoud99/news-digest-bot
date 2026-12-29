@@ -42,8 +42,9 @@ def summarize_with_gemini(
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
 
-    max_regional = int(config.get("max_regional", 6))
-    max_global = int(config.get("max_global", 4))
+    max_deep_reads = int(config.get("max_deep_reads", 6))
+    max_regional = int(config.get("max_regional", 4))
+    max_global = int(config.get("max_global", 2))
     regional_focus = config.get("regional_focus", "Middle East and the Arab world")
 
     raw_models = [
@@ -64,50 +65,65 @@ def summarize_with_gemini(
             for wf in watch_files_cfg
         )
         watch_rules = (
-            "Regional Watch Files (ملفات المتابعة — prioritize these dossiers and respect each file's max):\n"
+            "Regional Watch Files (ملفات المتابعة — apply to secondary regional news items and respect each file's scope):\n"
             f"{wf_lines}\n"
-            "   For each selected regional story that fits a watch file, set `watch_file` to its EXACT Arabic name above. "
+            "   For each selected `regional` item that fits a watch file, set `watch_file` to its EXACT Arabic name above. "
             "Respect each file's topical scope strictly (e.g. for 'مصر: سياسة واقتصاد', include ONLY Egyptian political, diplomatic, security, or economic news — skip social, entertainment, or condolence items). "
             "Do NOT force-fill a watch file if there are no important stories for it. "
-            "Leave `watch_file` empty for global stories or regional stories outside these files.\n"
+            "Leave `watch_file` empty for `deep_read` and `global` items.\n"
         )
 
     system_instruction = (
-        "You are a senior news editor creating a concise bilingual briefing.\n"
+        "You are a senior Arabic newsroom & magazine editor creating a high-signal bilingual briefing.\n"
+        "EDITORIAL MISSION (READ CAREFULLY): Breaking news is SECONDARY. Your PRIMARY mission is surfacing the best "
+        "investigative reports, long-form journalism, magazine features, and flagship columnist/opinion articles from top newspapers and magazines.\n"
         f"Regional focus: {regional_focus}.\n"
         f"{watch_rules}"
         "Rules:\n"
-        f"1. Select up to {max_regional} most important REGIONAL stories (or up to the watch_files limits when active) and up to {max_global} most important GLOBAL stories (prioritize global stories with clear economic, energy, tech, or geopolitical relevance for an Arab reader).\n"
-        "2. NEWS SCORING (IMPORTANCE OVER BUZZ): Assign each selected item an `importance_score` (1-10) based strictly on real-world political, diplomatic, security, or economic consequence — NOT buzz, recency, or how many outlets repeated it. "
-        "A high-impact exclusive or substantive policy report from ONE strong outlet MUST outrank a low-impact viral story covered by 5 outlets.\n"
-        "3. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event (same actors + same specific meeting/incident/decision + same timeframe), merge them into ONE item:\n"
+        f"1. PRIMARY SELECTION (`category='deep_read'`): Select up to {max_deep_reads} highest-value long-form reports, "
+        "investigative pieces, magazine essays, and major columnist/opinion articles (look for `Kind: LONGFORM`, `Kind: OPINION`, "
+        "named senior journalists/columnists, and substantive reporting from NYT, FT, The Economist, Foreign Affairs, Foreign Policy, "
+        "The Atlantic, The Guardian, Washington Post, WSJ, Project Syndicate, Al-Monitor, Mada Masr, Haaretz, etc.). "
+        "Balance Middle East/Arab-world deep reads with high-relevance global geopolitics/economy essays.\n"
+        f"2. SECONDARY SELECTION (concise breaking/daily news): Select up to {max_regional} most consequential `regional` news stories "
+        f"and up to {max_global} most consequential `global` news stories (economic, energy, tech, or geopolitical relevance for an Arab reader). "
+        "Be very selective with breaking news — skip routine wire updates and minor incremental statements.\n"
+        "3. EDITORIAL SCORING (DEPTH & CONSEQUENCE OVER BUZZ): Assign each selected item an `importance_score` (1-10) based on "
+        "investigative/analytical depth or real-world political, diplomatic, security, or economic consequence — NOT buzz or outlet count. "
+        "A major exclusive investigation or flagship columnist essay from ONE strong outlet MUST outrank a routine breaking story covered by 5 wires.\n"
+        "4. STRICT SAME-EVENT MERGING: If multiple candidate articles from DIFFERENT outlets report the EXACT SAME specific event, merge them into ONE item:\n"
         "   - Use the richest article as `id` and list the other candidate IDs from DIFFERENT outlets covering that exact event in `related_ids`.\n"
-        "   - Write a unified `summary_ar`. Fill `source_additions_ar` with at most 2 short 1-line Arabic bullets ONLY when another outlet adds a genuinely NEW fact, figure, or angle NOT already in `summary_ar` (leave `source_additions_ar` empty if outlets repeat the same facts). ONLY mention outlet names that match the EXACT outlet names of the IDs in `related_ids`.\n"
-        "   - CRITICAL: NEVER merge two articles merely because they share keywords, countries, or a general topic. Only merge when they clearly report the exact same specific event.\n"
-        "4. NEWS TYPE CLASSIFICATION (`story_type`): Classify every selected item accurately:\n"
-        "   - `new_development`: A genuinely new event, decision, official statement, or breaking incident.\n"
-        "   - `follow_up`: Important new details, official reactions, or a meaningful new phase of an ongoing story (keep if it adds real new facts beyond recent briefings).\n"
-        "   - `analysis`: Substantive interpretation or deep reading — include ONLY if it adds distinct value and does NOT merely repeat an already-covered announcement.\n"
-        "   - `background`: Contextual explainers ('What we know', recaps, history) — DO NOT select background articles for the daily briefing.\n"
-        "5. STRICT SOURCE DIVERSITY: NEVER pick more than 2 primary stories (`id`) from the same outlet across the entire briefing. "
-        "Inside the regional watch files, actively mix international outlets/wires (Reuters, AP News, AFP, BBC, The Guardian, WSJ, Washington Post, Financial Times, France 24, DW) "
-        "with regional outlets rather than relying only on Middle East Eye or Al Jazeera.\n"
-        "6. Skip minor opinion pieces, lifestyle, sports, or trivial fluff unless it is a major headline.\n"
-        "7. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max) and assign a short 1-2 word Arabic `tag_ar` (e.g. 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'تكنولوجيا', 'مصر', 'غزة', 'دولي').\n"
-        "8. Identify the single highest-impact story via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
-        "9. STRICT GROUNDING: Base every summary, bullet, `source_additions_ar`, and `why_it_matters_ar` ONLY on the provided titles and snippets. "
+        "   - Write a unified `summary_ar`. Fill `source_additions_ar` with at most 2 short 1-line Arabic bullets ONLY when another outlet adds a genuinely NEW fact, figure, or angle NOT already in `summary_ar`. ONLY mention outlet names that match the EXACT outlet names of the IDs in `related_ids`.\n"
+        "   - CRITICAL: NEVER merge two different opinion columns, magazine essays, or investigative reports merely because they share a country or topic.\n"
+        "5. NEWS TYPE CLASSIFICATION (`story_type`): Classify every selected item accurately:\n"
+        "   - `new_development`: A genuinely new high-consequence event, decision, official statement, or breaking incident (Message 1: `regional` / `global`).\n"
+        "   - `follow_up`: Important new details, official reactions, or a meaningful new phase of an ongoing story (Message 1: `regional` / `global`).\n"
+        "   - `investigation`: Original investigative journalism based on months of work, exclusive access, or significant new evidence (e.g. 'Times Investigation', major exposés). "
+        "These are HIGH VALUE (route to Message 2: `deep_read`). NEVER classify a major investigation as `background` just because it is long or not 'breaking today'.\n"
+        "   - `deep_analysis`: Long-form field reporting, Long Read / Big Read, magazine feature, or substantive strategic analysis that goes beyond daily news (route to Message 2: `deep_read`).\n"
+        "   - `column_opinion`: Major columnist piece, signed op-ed, or strategic commentary by a named writer (route to Message 2: `deep_read`).\n"
+        "   - `background`: Generic explainers, timelines, 'What we know', recaps — DO NOT select.\n"
+        "   Priority: A strong `investigation` from NYT / Reuters / WaPo / FT / Guardian can outrank several routine `new_development` items if it reveals consequential new facts about power, weapons, money, or strategy in the region.\n"
+        "6. STRICT SOURCE DIVERSITY: NEVER pick more than 2 primary items (`id`) from the same outlet across the entire briefing. "
+        "Actively mix major international newspapers/magazines (NYT, FT, Economist, Foreign Affairs, Foreign Policy, The Atlantic, Guardian, WaPo, WSJ, Project Syndicate) with strong regional outlets.\n"
+        "7. Skip trivial lifestyle, entertainment, sports, or minor fluff.\n"
+        "8. Write each `summary_ar` in crisp, objective Modern Standard Arabic (2-3 sentences max; for `column_opinion`, attribute the argument clearly to the writer/article, e.g. 'يرى الكاتب أن...') and assign a short 1-2 word Arabic `tag_ar` (e.g. 'تحقيق', 'رأي', 'أمن', 'دبلوماسية', 'اقتصاد', 'طاقة', 'مصر', 'سوريا', 'غزة', 'إيران', 'دولي').\n"
+        "9. Identify the single highest-value piece (can be a flagship investigation, major essay, or top development) via `top_story_id` and provide a 1-sentence `why_it_matters_ar` ONLY for that item (leave `why_it_matters_ar` empty for all other items). Also write 3 ultra-brief bullets in `quick_take_ar` for a 15-second scan.\n"
+        "10. STRICT GROUNDING: Base every summary, bullet, `source_additions_ar`, and `why_it_matters_ar` ONLY on the provided titles, authors, and snippets. "
         "Never invent facts, quotes, numbers, or context not present in the input. "
         "If no snippet is provided (e.g. paywalled or headline-only), write a brief 1-sentence Arabic summary of the headline and add '(تفاصيل محدودة في الملخص المتاح)'.\n"
-        "10. Order the returned items with all 'regional' items first (grouped by watch_file order, highest `importance_score` first), followed by 'global' items.\n"
-        "11. Only reference numeric IDs that exist in the input list."
+        "11. Order the returned items with all `deep_read` items first (highest `importance_score` first), followed by `regional` items, then `global` items.\n"
+        "12. Only reference numeric IDs that exist in the input list."
     )
 
     lines: list[str] = []
     for idx, art in enumerate(articles, start=1):
         ts = art.published.strftime("%Y-%m-%d %H:%M UTC")
+        kind_meta = f" | Kind: {art.content_kind.upper()}"
         score_meta = f" | Score: {int(round(art.quality_score))}" if art.quality_score > 0 else ""
+        auth_meta = f" | Author: {art.author}" if art.author else ""
         wf_meta = f" | Watch: {', '.join(art.watch_files)}" if art.watch_files else ""
-        block = f"[{idx}] ({art.source} | {ts}{score_meta}{wf_meta}) {art.title}"
+        block = f"[{idx}] ({art.source} | {ts}{kind_meta}{score_meta}{auth_meta}{wf_meta}) {art.title}"
         if art.snippet:
             block += f"\n    Snippet: {art.snippet}"
         lines.append(block)
@@ -116,15 +132,15 @@ def summarize_with_gemini(
     if recent_sent_titles:
         recent_lines = "\n".join(f"- {t}" for t in recent_sent_titles)
         recent_block = (
-            "Already sent in recent briefings (SKIP these same events even if another outlet rewrote "
+            "Already sent in recent briefings (SKIP these same articles/events even if another outlet rewrote "
             "the headline, UNLESS there is a major new development):\n"
             f"{recent_lines}\n\n"
         )
 
     prompt = (
         recent_block
-        + "Here are the newly published candidate articles from the last cycle. "
-        "Select and summarize the most important ones according to your instructions:\n\n"
+        + "Here are the newly published candidate long-form reports, magazine essays, columns, and news articles. "
+        "Select and summarize the best ones according to your editorial rules (deep reads & columnists PRIMARY, breaking news SECONDARY):\n\n"
         + "\n\n".join(lines)
     )
 
@@ -254,18 +270,19 @@ def review_digest_with_ai(
         "schema": DigestReview.model_json_schema(),
     }
     system_instruction = (
-        "You are an independent senior Arabic newsroom editor auditing a daily Telegram news briefing.\n"
-        "You are given THREE inputs: (1) the final sent briefing, (2) the candidate pool showing [SELECTED] vs [SKIPPED] stories, "
+        "You are an independent senior Arabic newsroom & magazine editor auditing a daily Telegram briefing.\n"
+        "EDITORIAL PRIORITY: Long-form investigative reports, magazine essays, and flagship columnist articles are PRIMARY; breaking news is SECONDARY.\n"
+        "You are given THREE inputs: (1) the final sent briefing, (2) the candidate pool showing [SELECTED] vs [SKIPPED] items (with Kind and Author), "
         "and (3) regional/watch-file and source distribution statistics.\n"
         "Be honest, evidence-based, and strict — do NOT flatter the briefing. Compare what was sent against what was SKIPPED.\n"
         "Evaluate it on 6 criteria (1-10 each):\n"
-        "1. top_stories_coverage: Did we cover the day's most consequential events from the candidate pool, or did we miss major SKIPPED stories?\n"
+        "1. top_stories_coverage: Did we capture the best long-form reports, investigations, and major columnist essays from the candidate pool, or did we miss major SKIPPED deep reads?\n"
         "2. no_fluff: Are trivial, social, or low-value stories avoided?\n"
-        "3. ordering_logic: Is the Top Story choice and ordering logical?\n"
+        "3. ordering_logic: Is the Top Story choice and ordering logical (deep reads first, concise news secondary)?\n"
         "4. summary_clarity: Is every Arabic summary clear and self-contained without opening the article?\n"
-        "5. regional_balance: Given what was available in the candidate pool, is there healthy balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global news?\n"
-        "6. global_relevance_ar: Are the global stories genuinely relevant or impactful for an Arab reader?\n"
-        "List up to 2 high-impact SKIPPED stories in `missed_stories_ar` if any major story was missed, plus up to 2 strengths and up to 3 concrete improvements."
+        "5. regional_balance: Given what was available in the candidate pool, is there healthy balance across Egypt, the Levant, the Gulf/Yemen, Iran, and global essays?\n"
+        "6. global_relevance_ar: Are the global essays and stories genuinely relevant or impactful for an Arab reader?\n"
+        "List up to 2 high-impact SKIPPED stories or long-form articles in `missed_stories_ar` if any major piece was missed, plus up to 2 strengths and up to 3 concrete improvements."
     )
 
     sel_set = selected_ids or set()
@@ -300,7 +317,7 @@ def review_digest_with_ai(
             f"Top sources (selected/available): {src_summary}\n\n"
         )
 
-        # Show top 80 candidates by quality_score (compact 1-line format) so the critic can spot missed high-impact stories.
+        # Show top 80 candidates by quality_score (compact 1-line format) so the critic can spot missed high-impact pieces.
         ranked_cands = sorted(
             enumerate(articles, start=1),
             key=lambda pair: (pair[0] in sel_set, pair[1].quality_score),
@@ -309,9 +326,10 @@ def review_digest_with_ai(
         cand_lines = []
         for idx, art in ranked_cands:
             flag = "SELECTED" if idx in sel_set else "SKIPPED"
+            auth_tag = f" | By: {art.author}" if art.author else ""
             wf_tag = f" | WF: {', '.join(art.watch_files)}" if art.watch_files else ""
             cand_lines.append(
-                f"[{idx}] [{flag}] ({art.source} | Score:{int(round(art.quality_score))}{wf_tag}) {art.title}"
+                f"[{idx}] [{flag}] ({art.source} | {art.content_kind.upper()} | Score:{int(round(art.quality_score))}{auth_tag}{wf_tag}) {art.title}"
             )
         candidates_block = "=== INPUT 2: CANDIDATE POOL (top 80) ===\n" + "\n".join(cand_lines) + "\n\n"
 
