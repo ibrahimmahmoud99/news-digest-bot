@@ -104,6 +104,11 @@
     "title": "Iraqi PM meets Kataib Hezbollah chief in bid to defuse stand-off with government",
     "ts": "2026-12-30T01:44:22.067054+00:00"
   },
+  "1054fadcf39aea8e": {
+    "source": "Al-Monitor",
+    "title": "Israel says Hezbollah arms shipment hit in rare strike on Lebanon’s Tripoli",
+    "ts": "2026-12-30T18:12:10.018301+00:00"
+  },
   "10ed3dcb18c94935": {
     "source": "Washington Post",
     "title": "Finland says it downed a suspected Russian cruise missile carrying explosives",
@@ -159,6 +164,11 @@
     "title": "Shia militia threatens US embassy in Baghdad and Iraqi PM’s businesses",
     "ts": "2026-12-27T00:10:54.365978+00:00"
   },
+  "1c1f2a2078b9ccbf": {
+    "source": "Al-Monitor",
+    "title": "Houthis warn 7 Saudi ports to evacuate, putting oil exports at risk",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
+  },
   "1c35ee8b8e0fb9e0": {
     "source": "AFP",
     "title": "Finland reports new suspected Russian plane violation after protest over downed missile",
@@ -178,6 +188,11 @@
     "source": "Ahram Online",
     "title": "Egypt's Abdelatty meets Russia's Shoigu to discuss regional tensions, security - Foreign Affairs - Egypt",
     "ts": "2026-12-23T21:28:34.976866+00:00"
+  },
+  "1de94f2e5b194a49": {
+    "source": "Al Jazeera",
+    "title": "Cuban president says US claims of drone threat ‘completely ridiculous’",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
   },
   "1e0f6b73bde8e157": {
     "source": "Al Jazeera",
@@ -564,6 +579,11 @@
     "title": "Houthi Attack Kills Two in Saudi Capital",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "4fd1adb3da3f9873": {
+    "source": "The Guardian",
+    "title": "NHS has used private ambulance firms to respond to millions of 999 calls",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
+  },
   "5001c449ee626c88": {
     "source": "Middle East Eye",
     "title": "Ethiopian soldiers attacking Sudan’s Gedaref alongside RSF, witnesses say",
@@ -599,6 +619,11 @@
     "title": "US seeks to hold Syria-Israel talks next month, Israeli media reports",
     "ts": "2026-12-29T03:17:28.800934+00:00"
   },
+  "54760f1786bdee4e": {
+    "source": "BBC",
+    "title": "Flydubai co-pilot to stand trial in UAE on hijacking and terrorism charges",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
+  },
   "550b68735e2092a5": {
     "source": "The National",
     "title": "Sudan's military-backed government claims major RSF offensive thwarted",
@@ -608,6 +633,11 @@
     "source": "Al-Monitor",
     "title": "Three dead as Sudan army says RSF attacked from Ethiopia",
     "ts": "2026-12-26T00:42:37.378562+00:00"
+  },
+  "559b7008a0c5ef5b": {
+    "source": "BBC",
+    "title": "What reasons are US leaders giving for Cuba strikes?",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
   },
   "55e37834f9fbcef7": {
     "source": "BBC",
@@ -709,6 +739,11 @@
     "title": "Exclusive-Iran boosts arms and cash to Iraqi militia ally facing government pressure",
     "ts": "2026-12-29T16:50:17.381143+00:00"
   },
+  "636e8fc1ba52c617": {
+    "source": "The National",
+    "title": "As Lebanon's government looks to exercise its authority, the time to support it is now",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
+  },
   "6409fbbff6a65f74": {
     "source": "Reuters",
     "title": "US warship spotted off Cuba as fears of military strike mount",
@@ -754,6 +789,11 @@
     "title": "Pakistan bans Al Jazeera from operating in country in move that ‘undermines press freedom’",
     "ts": "2026-12-26T15:22:26.670856+00:00"
   },
+  "6bcecdcab7bbf72a": {
+    "source": "Mada Masr",
+    "title": "Court to rule on appeal against Mada Masr’s closure on January 27",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
+  },
   "6c3e60e02242a1d8": {
     "source": "France 24",
     "title": "Trump says he will not sign bill tightening AI chip export restrictions",
@@ -793,6 +833,11 @@
     "source": "Reuters",
     "title": "Israeli shelling damages water pumping station in southern Syria",
     "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
+  "745144e6e24e7ecc": {
+    "source": "Project Syndicate",
+    "title": "The Raid on Havana Will Haunt Kyiv and Taipei",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
   },
   "74e0cffbe78b680d": {
     "source": "Asharq Al-Awsat",
@@ -954,6 +999,11 @@
     "title": "Dutch court bans sales of Meta glasses in the Netherlands over privacy concerns",
     "ts": "2026-12-24T15:58:21.573233+00:00"
   },
+  "8a0c6ac9837690cb": {
+    "source": "The National",
+    "title": "Omani co-pilot accused of flydubai hijacking to stand trial on terrorism charges",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
+  },
   "8a1336237d410140": {
     "source": "WSJ",
     "title": "Israel Kills Top Hezbollah Military Commander in Lebanon",
@@ -978,6 +1028,11 @@
     "source": "The National",
     "title": "Israel targets Hezbollah military commander in air strike south of Beirut",
     "ts": "2026-12-27T00:10:52.997445+00:00"
+  },
+  "90090a8bb706785e": {
+    "source": "The National",
+    "title": "Israel’s Eisenkot needs to restore order to govern",
+    "ts": "2026-12-30T18:12:10.484692+00:00"
   },
   "90258397fcb86df6": {
     "source": "Middle East Eye",
@@ -1189,6 +1244,11 @@
     "title": "Iran-Backed Iraqi Militia Warns Residents to Move Away From U.S. Embassy",
     "ts": "2026-12-26T15:22:22.450656+00:00"
   },
+  "b09d4681dc0567d5": {
+    "source": "The National",
+    "title": "Gianni Infantino urged to step in over anti-Arab football chants in Israel",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
+  },
   "b150f0341ad859ef": {
     "source": "France 24",
     "title": "UN gives final approval to Catherine Pollard as caretaker secretary-general",
@@ -1314,6 +1374,16 @@
     "title": "Ethiopia warns Sudan's RSF paramilitary against attacks from its soil",
     "ts": "2026-12-25T16:03:53.166048+00:00"
   },
+  "c0d087d325ba34a2": {
+    "source": "France 24",
+    "title": "US president hails \"extremely good\" talks, vows \"free Cuba\"",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
+  },
+  "c0f2359d1303db17": {
+    "source": "Haaretz",
+    "title": "IDF Says It Struck Bus Carrying Hezbollah Weapons in North Lebanon's Tripoli",
+    "ts": "2026-12-30T18:12:10.018301+00:00"
+  },
   "c0f9d10738363b2c": {
     "source": "The National",
     "title": "Three killed and seven injured in Damascus car bombing",
@@ -1359,6 +1429,11 @@
     "title": "US chip controls would cause ‘massive shocks’ to supply chains, warns China",
     "ts": "2026-12-26T00:42:37.735712+00:00"
   },
+  "c869bba5e6ba145c": {
+    "source": "Ahram Online",
+    "title": "Israeli drone targets bus with three missiles in Tripoli, northern Lebanon - Region - World",
+    "ts": "2026-12-30T18:12:10.018301+00:00"
+  },
   "c8b7e86820860c11": {
     "source": "Washington Post",
     "title": "Putin tells Finland’s president a malfunction sent missile into Finnish territory",
@@ -1388,6 +1463,11 @@
     "source": "France 24",
     "title": "Israeli strikes on Gaza kill at least 11, including child",
     "ts": "2026-12-27T00:10:53.446619+00:00"
+  },
+  "cbe6197ee876e078": {
+    "source": "Reuters",
+    "title": "Trump vows 'free Cuba' as he defends attack at summit of Latin American allies",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
   },
   "cc2e2ba46ab66bf8": {
     "source": "Reuters",
@@ -1534,6 +1614,11 @@
     "title": "Israel to promote children's mental health at Unicef after killing nearly 22,000 children in Gaza",
     "ts": "2026-12-29T03:17:28.279968+00:00"
   },
+  "de4bfd715cb52d04": {
+    "source": "BBC",
+    "title": "Cuba 'will not kneel before the empire', President Díaz-Canel says",
+    "ts": "2026-12-30T18:12:10.018301+00:00"
+  },
   "dec5f0a91fab22dc": {
     "source": "The Guardian",
     "title": "Hezbollah says top commander killed in Israeli strike near Beirut",
@@ -1578,6 +1663,11 @@
     "source": "The Guardian",
     "title": "Top UAE official offloads 49% stake in Trump family’s World Liberty Financial",
     "ts": "2026-12-23T21:28:34.976866+00:00"
+  },
+  "e3a011ce9ecc02d2": {
+    "source": "NPR",
+    "title": "Experts challenge Trump's claims about Cuba's drone program after U.S. strike",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
   },
   "e3a894bf17dfb77a": {
     "source": "Asharq Al-Awsat",
@@ -1699,6 +1789,11 @@
     "title": "Houthi missile debris kills 2 in Saudi capital",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "f8a20a84b9e249a1": {
+    "source": "Al-Monitor",
+    "title": "US working on new round of Russia-Ukraine peace talks in January, Kremlin says",
+    "ts": "2026-12-30T18:12:10.018301+00:00"
+  },
   "f9174fc155b31262": {
     "source": "CNBC",
     "title": "Russia pounds Kyiv with missiles shortly after first Christmas ceasefire ends",
@@ -1713,6 +1808,11 @@
     "source": "France 24",
     "title": "Serbia to hold presidential election",
     "ts": "2026-12-27T00:10:54.840068+00:00"
+  },
+  "fa298de4aa7e9598": {
+    "source": "Reuters",
+    "title": "Saudi Arabia lifts Jazan alert; UKMTO says tanker hit at refinery",
+    "ts": "2026-12-30T18:12:09.554289+00:00"
   },
   "faf1c5caadf2d46a": {
     "source": "Middle East Eye",

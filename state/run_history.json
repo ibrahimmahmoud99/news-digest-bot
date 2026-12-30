@@ -523,5 +523,47 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-30T18:12:12.813349+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 150,
+    "selected": 12,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 10.9,
+    "gemini_s": 10.4,
+    "total_s": 25.5,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 7,
+      "top_stories_coverage": 7,
+      "no_fluff": 8,
+      "ordering_logic": 7,
+      "summary_clarity": 8,
+      "regional_balance": 7,
+      "global_relevance_ar": 7,
+      "strengths_ar": [
+        "تغطية جيدة ومتعددة المصادر للضربة الأمريكية على كوبا وتداعياتها الإقليمية والدولية",
+        "اختيار موفق لمقالات الرأي والتحقيقات التي تسلط الضوء على الأوضاع في لبنان والخليج"
+      ],
+      "missed_stories_ar": [
+        "مقال نيويورك تايمز الهام حول تداعيات ضربة كوبا باعتبارها فخ الحرب الباردة",
+        "تقرير الإيكونوميست التحليلي حول اضطرابات حزب الله التي تكشف هشاشة الدولة اللبنانية"
+      ],
+      "improvements_ar": [
+        "التركيز بشكل أكبر على التحقيقات والمقالات المطولة المتوفرة في البركة بدلاً من الاكتفاء بالأخبار السريعة",
+        "تحسين التوازن الجغرافي عبر إدراج تقارير أعمق حول الشأن الخليجي واليمني",
+        "تدقيق صياغة الملخصات لتكون أكثر تركيزاً على الأبعاد الاستراتيجية المباشرة للقارئ العربي"
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
