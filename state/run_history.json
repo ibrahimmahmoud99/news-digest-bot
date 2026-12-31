@@ -565,5 +565,46 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2026-12-31T01:23:41.568597+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 150,
+    "selected": 13,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 12.2,
+    "gemini_s": 8.8,
+    "total_s": 49.2,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 7,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة للتحليلات العميقة والتقارير المطولة من مصادر رفيعة مثل إيكونوميست ونيويورك تايمز.",
+        "صياغة واضحة وممتازة ملحقة بفقرات التجميع وسياق الأهمية (لماذا يهم؟ وما أضافته المصادر)."
+      ],
+      "missed_stories_ar": [
+        "Dennis Ross (New York Times) - How Can Congress Help Peace in the Middle East? Acknowledge Reality",
+        "William M. LeoGrande & Peter Kornbluh (Foreign Policy) - Trump Can Still Strike a Deal With Cuba"
+      ],
+      "improvements_ar": [
+        "معالجة الغياب التام للملف الفلسطيني-الإسرائيلي والمصري بالرغم من توفر مادة مرشحة بالpool.",
+        "إعطاء الأولوية للتقارير التحليلية والمقالات المطولة بوضعها في صدارة النشرة قبل الأخبار الميدانية المقتضبة."
+      ],
+      "reviewer_model": "gemini-3.6-flash"
+    }
   }
 ]
