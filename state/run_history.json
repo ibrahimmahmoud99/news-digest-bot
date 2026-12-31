@@ -606,5 +606,46 @@
       ],
       "reviewer_model": "gemini-3.6-flash"
     }
+  },
+  {
+    "ts": "2026-12-31T16:50:42.393652+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 150,
+    "selected": 12,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.6-flash",
+    "used_fallback": true,
+    "fetch_s": 6.3,
+    "gemini_s": 37.2,
+    "total_s": 52.0,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 7,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة وموفقة للمقالات التحليلية والاستقصائية الكبرى مثل تقرير السودان وأزمة ترامب وإيران.",
+        "وضوح الصياغة الإخبارية واختصارها المتقن دون الإخلال بالمضمون أو الحاجة لفتح الروابط."
+      ],
+      "missed_stories_ar": [
+        "تقرير التحالف اليمني ومطالبة الأطراف اليمنية بتحرّك أممي بعد هجوم الحوثيين في تعز.",
+        "تقرير الشرق الأوسط حول مطالبة رئيس حقوق الإنسان بالأمم المتحدة التحقيق بغارة السودان التي قتلت مصور الجزيرة."
+      ],
+      "improvements_ar": [
+        "تعزيز تمثيل أخبار مصر وفلسطين بشكل أكبر مقارنة بالتركيز المكثف على إيران والخليج.",
+        "الاستفادة من تغطية وكالات مثل الجزيرة ورويترز في رصد التطورات الميدانية المحلية في اليمن وسودان بشكل أوسع."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]

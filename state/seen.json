@@ -44,6 +44,11 @@
     "title": "Houthis say they attacked four Saudi sites after tanker struck at Aramco refinery",
     "ts": "2026-12-31T01:23:14.453653+00:00"
   },
+  "07bae05b3eef9b2d": {
+    "source": "Foreign Affairs",
+    "title": "The AI Accidents Waiting to Happen",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
+  },
   "07ff2e72d0ba05af": {
     "source": "Asharq Al-Awsat",
     "title": "Iran Prioritizes Military Spending as War Squeezes Finances",
@@ -99,11 +104,6 @@
     "title": "Israel hits east Lebanon after strike kills Hezbollah leader",
     "ts": "2026-12-28T00:20:38.865169+00:00"
   },
-  "0f19e168a1158b02": {
-    "source": "France 24",
-    "title": "Bethlehem celebrates Christmas with hopes for better future in occupied West Bank",
-    "ts": "2026-12-24T15:58:21.573233+00:00"
-  },
   "0fd78ad8dfc19156": {
     "source": "The National",
     "title": "Iraqi PM meets Kataib Hezbollah chief in bid to defuse stand-off with government",
@@ -123,6 +123,11 @@
     "source": "The National",
     "title": "Companies from Qatar, Turkey and Egypt to build $26bn Damascus Gateway project",
     "ts": "2026-12-26T15:22:23.397063+00:00"
+  },
+  "128995fdefc4cdc6": {
+    "source": "New York Times",
+    "title": "The Surprising Reason the World Escaped an Economic Crisis This Year",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
   },
   "12d15777e56a25e5": {
     "source": "Middle East Eye",
@@ -163,6 +168,11 @@
     "source": "BBC",
     "title": "Russia resumes strikes across Ukraine after ceasefire ends",
     "ts": "2026-12-26T15:22:26.266818+00:00"
+  },
+  "1958c2d5f42763f2": {
+    "source": "CNBC",
+    "title": "Houthis deploy mines at oil chokepoint in southern Red Sea, Saudi military says",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
   },
   "1a75a1c4720e264e": {
     "source": "Financial Times",
@@ -289,11 +299,6 @@
     "title": "Boko Haram kills 56 Chadian soldiers amid surge in jihadist violence",
     "ts": "2026-12-26T15:22:26.266818+00:00"
   },
-  "2a6552df53bd21ef": {
-    "source": "NPR",
-    "title": "Suicide bomber kills 27 people, wounds about 20 at a funeral in northwestern Pakistan",
-    "ts": "2026-12-24T15:58:21.573233+00:00"
-  },
   "2bfe2311c37b1933": {
     "source": "AFP",
     "title": "Bangladesh ex-leader Hasina pushes ahead with homecoming plan",
@@ -303,6 +308,11 @@
     "source": "Ahram Online",
     "title": "Egypt's Abdelatty meets Russia's Shoigu to discuss regional tensions, security",
     "ts": "2026-12-24T18:46:35.423751+00:00"
+  },
+  "2c8978603dde90f7": {
+    "source": "Reuters",
+    "title": "Saudi-led coalition says Yemen's Houthis have begun laying naval mines in southern Red Sea",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
   },
   "2d804fba50af8fe9": {
     "source": "BBC",
@@ -349,20 +359,10 @@
     "title": "Iraq on high alert after Kataib Hezbollah threatens US embassy",
     "ts": "2026-12-27T00:10:54.365978+00:00"
   },
-  "3269fbd92fca59bc": {
-    "source": "Middle East Eye",
-    "title": "Three Indian crew members injured, two missing in tanker attack off Oman",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
-  },
   "32d1474b73d551f3": {
     "source": "The Guardian",
     "title": "Brazil leads leftwing Latin America in denouncing Trump’s Cuba attack",
     "ts": "2026-12-28T19:29:21.165406+00:00"
-  },
-  "33990c983a3f6378": {
-    "source": "France 24",
-    "title": "Macron condemns Tehran's 'hostile actions' against France in call with Iranian president",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
   },
   "34a21730e7426133": {
     "source": "NPR",
@@ -484,11 +484,6 @@
     "title": "Putin joins world leaders in condemning US strikes on Cuba",
     "ts": "2026-12-29T16:50:17.733076+00:00"
   },
-  "46cb98a356217e8d": {
-    "source": "Al Jazeera",
-    "title": "Three killed, seven injured in car explosion in Syria’s Damascus",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
-  },
   "46ddfab4b4118674": {
     "source": "France 24",
     "title": "Russian missile attack hits Kyiv hours before New Year ceasefire",
@@ -559,6 +554,11 @@
     "title": "Houthi Attack Kills Two in Saudi Capital",
     "ts": "2026-12-27T00:10:53.878015+00:00"
   },
+  "4fae2ca30fdddba6": {
+    "source": "BBC",
+    "title": "Russia and Ukraine swap hundreds more prisoners as new year ceasefire under way",
+    "ts": "2026-12-31T16:50:39.719003+00:00"
+  },
   "4fd1adb3da3f9873": {
     "source": "The Guardian",
     "title": "NHS has used private ambulance firms to respond to millions of 999 calls",
@@ -598,6 +598,11 @@
     "source": "New York Times",
     "title": "I Negotiated the Deal Trump Just Blew Up. This Is Why He Did It.",
     "ts": "2026-12-31T01:23:15.278799+00:00"
+  },
+  "5440070b541a1cee": {
+    "source": "BBC",
+    "title": "Iran warns it is 'locked and loaded', as Trump reportedly weighs major US strikes",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
   },
   "54760f1786bdee4e": {
     "source": "BBC",
@@ -729,6 +734,11 @@
     "title": "US warship spotted off Cuba as fears of military strike mount",
     "ts": "2026-12-27T00:10:55.310554+00:00"
   },
+  "653751c027c71e17": {
+    "source": "Middle East Eye",
+    "title": "Israel's 'liberal' Supreme Court has long legitimised jailing Palestinians without trial",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
+  },
   "656e18e43ae68674": {
     "source": "BBC",
     "title": "Turkey put Hamas chief under protection over Israel assassination fears, Palestinian official tells BBC",
@@ -824,10 +834,10 @@
     "title": "Israeli army strikes apartment south of Beirut, says it targeted Hezbollah official",
     "ts": "2026-12-27T00:10:52.997445+00:00"
   },
-  "76b5bc76e818b386": {
-    "source": "Al-Monitor",
-    "title": "Hezbollah suspends Lebanon protests for Christmas holiday",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
+  "75d33d0d5853cd29": {
+    "source": "The Guardian",
+    "title": "Democrats must bring Trump to heel before he sinks the world deeper into the quagmire of his wars | Simon Tisdall",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
   },
   "76c908906bdf7193": {
     "source": "AP News",
@@ -964,15 +974,15 @@
     "title": "Israeli strikes in Gaza kill eight people, Palestinian officials say",
     "ts": "2026-12-26T15:22:22.977128+00:00"
   },
+  "8732bcdcf0f1e8ec": {
+    "source": "The National",
+    "title": "The Gulf’s tenacity was tested in 2026. The challenge now is to chart a path beyond the war",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
+  },
   "873b03a3a255625d": {
     "source": "NPR",
     "title": "Pope Leo XIV laments suffering of children in Ukraine, Gaza and Sudan in Christmas message",
     "ts": "2026-12-26T00:42:37.378562+00:00"
-  },
-  "88e2071a02833d4c": {
-    "source": "AP News",
-    "title": "Dutch court bans sales of Meta glasses in the Netherlands over privacy concerns",
-    "ts": "2026-12-24T15:58:21.573233+00:00"
   },
   "8a0c6ac9837690cb": {
     "source": "The National",
@@ -998,6 +1008,11 @@
     "source": "WSJ",
     "title": "Iran Rejects U.S. Move for Direct Negotiations Over War",
     "ts": "2026-12-28T19:29:20.517249+00:00"
+  },
+  "8dc9f5e291dd6c88": {
+    "source": "Al-Monitor",
+    "title": "Iran says it is ready for renewed war as Trump weighs resuming strikes",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
   },
   "8f9723457e41aa7e": {
     "source": "The National",
@@ -1084,11 +1099,6 @@
     "title": "Attacking Cuba Was a Serious Mistake",
     "ts": "2026-12-31T01:23:15.278799+00:00"
   },
-  "990b0f3fac6f32a2": {
-    "source": "France 24",
-    "title": "Ukraine: The Christmas truce takes effect after days of intense strikes",
-    "ts": "2026-12-24T15:58:21.573233+00:00"
-  },
   "99c9936eb12a2752": {
     "source": "Al Jazeera",
     "title": "Thousands flee Sudan border fighting as Ethiopia tensions rise",
@@ -1158,11 +1168,6 @@
     "source": "BBC",
     "title": "Police use stun grenades and water cannon on Tel Aviv protesters",
     "ts": "2026-12-27T15:44:29.547795+00:00"
-  },
-  "a4117ba671ba1e5b": {
-    "source": "The Guardian",
-    "title": "Judge tosses legal challenge to Trump’s planned Miami presidential library",
-    "ts": "2026-12-24T15:58:21.573233+00:00"
   },
   "a4df3ab9af4b0d23": {
     "source": "The National",
@@ -1424,11 +1429,6 @@
     "title": "10-year-old Palestinian girl killed by Israeli gunfire in Gaza",
     "ts": "2026-12-29T23:12:03.300627+00:00"
   },
-  "ca7d6130b8dfeec1": {
-    "source": "Middle East Eye",
-    "title": "Gaza newborns at 'imminent risk' after generators fail at sole pediatric hospital",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
-  },
   "caaa9ea79215895b": {
     "source": "Middle East Eye",
     "title": "Saudi foreign minster discusses regional developments with Syrian, Turkish counterparts",
@@ -1469,6 +1469,11 @@
     "title": "Libya's Khalifa Haftar hands command over divided country's east to his son",
     "ts": "2026-12-25T00:54:18.125891+00:00"
   },
+  "cdbe1d2f159eab75": {
+    "source": "France 24",
+    "title": "What next after UNIFIL? UN peacekeepers begin withdrawing from southern Lebanon",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
+  },
   "ce78d809f11ca88a": {
     "source": "Ahram Online",
     "title": "UPDATED: Hezbollah and Lebanese Army refute Israeli claims bus attacked by drones near Tripoli was 'carrying weapons' - Region - World",
@@ -1504,6 +1509,11 @@
     "title": "Russian strikes on Kyiv kill 1, wound 13 after Christmas ceasefire ends",
     "ts": "2026-12-27T00:10:54.840068+00:00"
   },
+  "d1036389396c75d1": {
+    "source": "The Guardian",
+    "title": "If 2026 was the year of living dangerously, 2027 looks like a straight choice between boom and bust | Larry Elliott",
+    "ts": "2026-12-31T16:50:40.554077+00:00"
+  },
   "d1256b98b182fe4c": {
     "source": "Haaretz",
     "title": "Israel Attempts to Assassinate Hezbollah's Military Chief Deep Inside Lebanon",
@@ -1523,11 +1533,6 @@
     "source": "AP News",
     "title": "UK’s biggest cellphone company Vodafone says digital business hit by a cyberattack",
     "ts": "2026-12-27T15:44:30.757801+00:00"
-  },
-  "d2e0ea31acbf4205": {
-    "source": "Mada Masr",
-    "title": "Agricultural research at risk amid transfer of staff, assets to Future of Egypt",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
   },
   "d3e40e9180fea252": {
     "source": "Financial Times",
@@ -1669,6 +1674,11 @@
     "title": "U.S., China Extend Trade Truce to July",
     "ts": "2026-12-25T00:54:18.525429+00:00"
   },
+  "e78bcf05c564a4cf": {
+    "source": "Middle East Eye",
+    "title": "Sudan: Ukraine helped genocidal paramilitaries capture el-Fasher, report reveals",
+    "ts": "2026-12-31T16:50:39.189187+00:00"
+  },
   "e79f3a6352ddb931": {
     "source": "France 24",
     "title": "Ukraine, Russia say Christmas truce largely holding despite violations reported by both sides",
@@ -1723,11 +1733,6 @@
     "source": "The Guardian",
     "title": "Iran dismisses leaked US talks proposal as spin before ‘another attack’",
     "ts": "2026-12-28T19:29:20.517249+00:00"
-  },
-  "f0dbfb33f71cba32": {
-    "source": "AP News",
-    "title": "Workers rebuild large Christmas tree in Beirut torched during protests by Hezbollah supporters",
-    "ts": "2026-12-24T15:58:21.114993+00:00"
   },
   "f16d03e0006a9cf3": {
     "source": "AP News",
@@ -1803,6 +1808,11 @@
     "source": "Reuters",
     "title": "Israeli military says it will strike Hezbollah in Bekaa after killing group's commander",
     "ts": "2026-12-28T00:20:38.865169+00:00"
+  },
+  "fbc65d3501b01716": {
+    "source": "France 24",
+    "title": "Why Putin finally admitted that a Russian cruise missile entered NATO territory",
+    "ts": "2026-12-31T16:50:39.719003+00:00"
   },
   "fbc7dfc5be45cf2a": {
     "source": "Middle East Eye",
