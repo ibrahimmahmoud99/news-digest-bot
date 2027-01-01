@@ -9,6 +9,11 @@
     "title": "Egypt launches 1st hydraulic fracturing operation to revive dormant oil wells - Energy - Business",
     "ts": "2026-12-28T19:29:21.165406+00:00"
   },
+  "02811e8383f83089": {
+    "source": "The National",
+    "title": "Lebanese troops injured by 'grenades and gunfire' in New Year's Eve clashes in Beirut",
+    "ts": "2027-01-01T16:57:22.302754+00:00"
+  },
   "033c5306a8401073": {
     "source": "NPR",
     "title": "Russia hits Kyiv with missiles after Christmas truce ends",
@@ -19,11 +24,6 @@
     "title": "Israel says it targeted Hezbollah’s chief of staff ‌in Lebanon",
     "ts": "2026-12-27T00:10:52.997445+00:00"
   },
-  "04dc654a938b748f": {
-    "source": "Middle East Eye",
-    "title": "Iran threatens to turn US AI infrastructure ‘into ashes’ if war resumes",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
   "06d0e3d603507573": {
     "source": "The Guardian",
     "title": "Ukraine has paid a heavy price to adapt to modern warfare. My message to other nations: learn from us | Valerii Zaluzhnyi",
@@ -33,6 +33,11 @@
     "source": "Times of Israel",
     "title": "South Korea’s parliament approves expanding naval mission closer to Strait of Hormuz",
     "ts": "2026-12-29T16:50:17.381143+00:00"
+  },
+  "0745e37afbcd9821": {
+    "source": "Foreign Policy",
+    "title": "The Deeper Roots of Trump’s Cuban Folly",
+    "ts": "2027-01-01T16:57:23.263332+00:00"
   },
   "074924343378dcfe": {
     "source": "Reuters",
@@ -103,11 +108,6 @@
     "source": "Al-Monitor",
     "title": "Israel says Hezbollah arms shipment hit in rare strike on Lebanon’s Tripoli",
     "ts": "2026-12-30T18:12:10.018301+00:00"
-  },
-  "10ed3dcb18c94935": {
-    "source": "Washington Post",
-    "title": "Finland says it downed a suspected Russian cruise missile carrying explosives",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
   },
   "1259a5a760d33af9": {
     "source": "The National",
@@ -294,6 +294,11 @@
     "title": "Boko Haram kills 56 Chadian soldiers amid surge in jihadist violence",
     "ts": "2026-12-26T15:22:26.266818+00:00"
   },
+  "2ac1e7dd872f36b8": {
+    "source": "Al Jazeera",
+    "title": "Lebanon says 24 soldiers, security personnel, wounded by protesters",
+    "ts": "2027-01-01T16:57:22.302754+00:00"
+  },
   "2bfe2311c37b1933": {
     "source": "AFP",
     "title": "Bangladesh ex-leader Hasina pushes ahead with homecoming plan",
@@ -384,11 +389,6 @@
     "title": "US defends attack on Cuba after fierce criticism from China and Russia at emergency UN meeting",
     "ts": "2026-12-29T23:12:03.591542+00:00"
   },
-  "3aeaa2a8116f1530": {
-    "source": "The National",
-    "title": "Oil settles flat for the week even as Iran escalates ship attacks",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
   "3b89bb9ab09f40a5": {
     "source": "France 24",
     "title": "Hezbollah supporters keep up Beirut airport roads blockade in fresh protests",
@@ -403,6 +403,11 @@
     "source": "Al Jazeera",
     "title": "Israeli forces bombard several areas of southern Syria",
     "ts": "2026-12-27T15:44:30.179314+00:00"
+  },
+  "3d68da358da72233": {
+    "source": "Haaretz",
+    "title": "Israeli Strikes Kill 18 in Gaza, Including Seven From One Family, Medics Say",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
   },
   "3e01594ca627d83d": {
     "source": "AP News",
@@ -499,6 +504,11 @@
     "title": "Saudi Arabia scraps minimum capital requirement for brokers",
     "ts": "2026-12-29T16:50:17.733076+00:00"
   },
+  "4be01dbb94f9620c": {
+    "source": "Al-Monitor",
+    "title": "Lebanon says 24 security personnel were wounded in New Year's Eve protests",
+    "ts": "2027-01-01T16:57:22.302754+00:00"
+  },
   "4c205b39fd53b9f5": {
     "source": "Reuters",
     "title": "Chad President Deby says Boko Haram militants who killed 56 fled to Niger",
@@ -554,11 +564,6 @@
     "title": "Pope prays for Gaza, Sudan, Ukraine in Christmas blessing - International - World",
     "ts": "2026-12-26T00:42:37.378562+00:00"
   },
-  "52c23b748b412ad2": {
-    "source": "The Guardian",
-    "title": "Zelenskyy and European leaders call for Russia-Ukraine ceasefire extension",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
   "53a0fddf6fbdc016": {
     "source": "Middle East Eye",
     "title": "US seeks to hold Syria-Israel talks next month, Israeli media reports",
@@ -613,6 +618,11 @@
     "source": "BBC",
     "title": "Hezbollah's top military commander targeted in air strike, Israel says",
     "ts": "2026-12-27T00:10:52.997445+00:00"
+  },
+  "582a1a38c6d795ef": {
+    "source": "The Guardian",
+    "title": "Trump is more dangerous than ever. Cuba shows his presidency cannot simply be waited out | Steve Bloomfield",
+    "ts": "2027-01-01T16:57:23.263332+00:00"
   },
   "586a08d00d8a871c": {
     "source": "Asharq Al-Awsat",
@@ -724,11 +734,6 @@
     "title": "Houthis hit power station in Jeddah, Saudi Arabia",
     "ts": "2026-12-27T15:44:29.547795+00:00"
   },
-  "6a5ddec17a878567": {
-    "source": "Al Jazeera",
-    "title": "Sudan says army clashing with RSF fighters who crossed border from Ethiopia",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
   "6ab2f16a47b202ad": {
     "source": "The Guardian",
     "title": "Israel escalates military action in Lebanon with airstrikes aimed at Hezbollah",
@@ -753,6 +758,11 @@
     "source": "Mada Masr",
     "title": "Appeals court recuses judge from Lina Attalah’s retrial",
     "ts": "2026-12-28T00:20:38.865169+00:00"
+  },
+  "6cd5393fbd24ca17": {
+    "source": "Al-Monitor",
+    "title": "Eisenkot keeps military pressure on Gaza, Lebanon with eye on diplomacy",
+    "ts": "2027-01-01T16:57:22.302754+00:00"
   },
   "6eb25a3e72f50dde": {
     "source": "The Guardian",
@@ -864,11 +874,6 @@
     "title": "Tehran says armed forces ‘locked and loaded’ as Trump weighs more strikes",
     "ts": "2027-01-01T01:43:40.913857+00:00"
   },
-  "7c1e964c87349196": {
-    "source": "WSJ",
-    "title": "Oil Prices Rise as Middle East Shipping Risks Escalate",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
   "7c2d579acdeb3d0c": {
     "source": "The National",
     "title": "Dozens of police wounded as Netanyahu-backed protests turn violent in Israel",
@@ -898,11 +903,6 @@
     "source": "Middle East Eye",
     "title": "Democrats won Congress in 2026, but do not count on them to end Trump's wars in 2027",
     "ts": "2026-12-31T01:23:15.278799+00:00"
-  },
-  "81491108325cfb28": {
-    "source": "France 24",
-    "title": "Kyiv, Moscow trade blame over ceasefire violations",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
   },
   "820169d3dbc68df8": {
     "source": "NPR",
@@ -1034,11 +1034,6 @@
     "title": "Trump was briefed on Israeli intelligence asserting a Cuba drone threat: Report",
     "ts": "2026-12-29T23:12:03.300627+00:00"
   },
-  "9476ff13f2f51150": {
-    "source": "Reuters",
-    "title": "Finland says object it shot down was likely to have been a Russian cruise missile",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
   "947ecc5f6784adf8": {
     "source": "AP News",
     "title": "Hezbollah supporters block Beirut airport road a day after Christmas pause",
@@ -1094,11 +1089,6 @@
     "title": "IDF confirms killing Hamas official in charge of West Bank terror efforts in Gaza strike",
     "ts": "2026-12-27T00:10:53.446619+00:00"
   },
-  "9a8659d2d99c2167": {
-    "source": "The National",
-    "title": "Explosion involving Kataib Hezbollah vehicles kills five in Iraq",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
   "9bf2358734b54ccc": {
     "source": "Al Jazeera",
     "title": "Iran sees ‘misunderstandings’ with Baghdad on militia control",
@@ -1144,6 +1134,11 @@
     "title": "Pope Leo issues Christmas 'wake-up' call over AI and global wars",
     "ts": "2026-12-26T00:42:37.378562+00:00"
   },
+  "a2c16cad4054ede1": {
+    "source": "The National",
+    "title": "Europe fears cold winter of Iranian cyber attacks on energy networks",
+    "ts": "2027-01-01T16:57:23.263332+00:00"
+  },
   "a35bfd227447ff52": {
     "source": "BBC",
     "title": "Police use stun grenades and water cannon on Tel Aviv protesters",
@@ -1169,6 +1164,11 @@
     "title": "Sudan: Rival armies clash near Ethiopian border, both claim victory",
     "ts": "2026-12-26T15:22:23.397063+00:00"
   },
+  "a85c32047b9c9336": {
+    "source": "The Guardian",
+    "title": "Best of 2026: The body snatchers: how a young Nigerian man was lured to London in an organ-trafficking plot – podcast",
+    "ts": "2027-01-01T16:57:23.263332+00:00"
+  },
   "a8c74d492d3818b1": {
     "source": "The National",
     "title": "Yemeni government says Houthi missile killed 18 people in Taiz market",
@@ -1183,11 +1183,6 @@
     "source": "France 24",
     "title": "Finland summons Russian ambassador after 'serious and exceptional' violation of country's airspace",
     "ts": "2026-12-26T00:42:37.735712+00:00"
-  },
-  "a99d4291d95abb30": {
-    "source": "The National",
-    "title": "Sudanese military says it pushed back major RSF offensive in eastern region",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
   },
   "ac2e31f5de7cf15d": {
     "source": "Times of Israel",
@@ -1223,6 +1218,11 @@
     "source": "The National",
     "title": "Gianni Infantino urged to step in over anti-Arab football chants in Israel",
     "ts": "2026-12-30T18:12:09.554289+00:00"
+  },
+  "b113c3bf7fc6523b": {
+    "source": "France 24",
+    "title": "Trump escalates trade war with Canada over vehicle tariffs",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
   },
   "b147bd1b7cd10e09": {
     "source": "Ahram Online",
@@ -1284,11 +1284,6 @@
     "title": "Nato to bolster defences after suspected Russian missile shot down over Finland",
     "ts": "2026-12-26T00:42:37.735712+00:00"
   },
-  "b724c1f473cc4f1f": {
-    "source": "AP News",
-    "title": "Finnish president says downed object was likely a Russian cruise missile",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
   "b7a3554f8bdb68ec": {
     "source": "CNBC",
     "title": "Trump says he will let export-control bill become law without his signature",
@@ -1323,11 +1318,6 @@
     "source": "Middle East Eye",
     "title": "Sisi initiated contact with Eisenkot with the hope of strengthening Israel ties, sources say",
     "ts": "2026-12-26T15:22:22.977128+00:00"
-  },
-  "c0bf55cc209222f6": {
-    "source": "Middle East Eye",
-    "title": "Ethiopia warns Sudan's RSF paramilitary against attacks from its soil",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
   },
   "c0d087d325ba34a2": {
     "source": "France 24",
@@ -1499,6 +1489,16 @@
     "title": "Trump boosts tariff on autos from Canada to 35% from 25% in latest protectionist move",
     "ts": "2027-01-01T01:43:41.433885+00:00"
   },
+  "d4c19a4a5fa18b2b": {
+    "source": "France 24",
+    "title": "Survivors, bereaved mark anniversary of deadly Crans-Montana bar fire",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
+  },
+  "d50a736748fdc40c": {
+    "source": "BBC",
+    "title": "Israeli attacks kill 18 Palestinians in Gaza, medics and witnesses say",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
+  },
   "d6969cc038c531a6": {
     "source": "AFP",
     "title": "Thousands without heating in Kyiv as Russia resumes strikes",
@@ -1519,10 +1519,10 @@
     "title": "Pro-Netanyahu protesters clash with Israeli police leaving 31 officers injured",
     "ts": "2026-12-27T00:10:54.840068+00:00"
   },
-  "da5dfae6cf6406b7": {
-    "source": "Middle East Eye",
-    "title": "Why Egypt cannot afford to gamble on Sisi's promise to leave in 2030",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
+  "da929f453e481f88": {
+    "source": "The National",
+    "title": "Saudi Arabia triples maximum fine for leaking wartime secrets",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
   },
   "daf0daaabbe29bf1": {
     "source": "Al Jazeera",
@@ -1543,6 +1543,11 @@
     "source": "The National",
     "title": "RSF steps up offensive with drone attacks in eastern and southern Sudan",
     "ts": "2026-12-31T01:23:14.453653+00:00"
+  },
+  "de1ab875dcdbbdc7": {
+    "source": "Middle East Eye",
+    "title": "As world welcomes New Year, Israel kills 18 in Gaza including children",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
   },
   "de4bfd715cb52d04": {
     "source": "BBC",
@@ -1664,6 +1669,11 @@
     "title": "Iran dismisses leaked US talks proposal as spin before ‘another attack’",
     "ts": "2026-12-28T19:29:20.517249+00:00"
   },
+  "eefb23947aec96a7": {
+    "source": "Al-Monitor",
+    "title": "Trump says 'nothing imminent' on Iran strikes as Tehran seeks regional talks",
+    "ts": "2027-01-01T16:57:22.302754+00:00"
+  },
   "f16d03e0006a9cf3": {
     "source": "AP News",
     "title": "Russia and Ukraine will swap more POWs as Kyiv warns of a major missile strike before ceasefire",
@@ -1674,20 +1684,15 @@
     "title": "Iraq puts security forces on highest alert after militia threat",
     "ts": "2026-12-27T00:10:54.365978+00:00"
   },
-  "f3d7f36980c7a765": {
-    "source": "BBC",
-    "title": "Russia and Ukraine Christmas truce holds but Kremlin resists calls to extend it",
-    "ts": "2026-12-25T16:03:53.166048+00:00"
-  },
-  "f6e0abdb1ea0aa97": {
-    "source": "Middle East Eye",
-    "title": "Israel restricted Gaza aid for months in breach of Trump ceasefire deal, military data shows",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
-  },
   "f6e3c964482ff3f8": {
     "source": "Al-Monitor",
     "title": "Iraq's Kataib Hezbollah reaffirms commitment to weapons agreement with government amid tensions",
     "ts": "2026-12-30T01:44:22.067054+00:00"
+  },
+  "f755fddac836637e": {
+    "source": "Al-Monitor",
+    "title": "Israeli strikes kill at least 18 in Gaza, highest daily toll under Eisenkot",
+    "ts": "2027-01-01T16:57:22.820184+00:00"
   },
   "f771b0ae96807908": {
     "source": "CNBC",
@@ -1763,11 +1768,6 @@
     "source": "The National",
     "title": "'Houthis of the Caribbean': Yemen rebels tell Cuba to adopt their military style",
     "ts": "2026-12-31T01:23:14.453653+00:00"
-  },
-  "fef65802f4312d72": {
-    "source": "Asharq Al-Awsat",
-    "title": "Sudan’s Military Says RSF Crossed Border from Ethiopia and Fighting Continues",
-    "ts": "2026-12-25T16:03:47.880885+00:00"
   },
   "ffcc0df1375705d2": {
     "source": "AP News",

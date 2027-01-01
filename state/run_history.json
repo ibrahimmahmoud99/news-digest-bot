@@ -689,5 +689,43 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2027-01-01T16:57:24.616545+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 150,
+    "selected": 11,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 11.0,
+    "gemini_s": 5.1,
+    "total_s": 19.5,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 8,
+      "global_relevance_ar": 7,
+      "strengths_ar": [
+        "تغطية متوازنة ومركزة لأبرز التطورات الأمنية والسياسية في لبنان وغزة وإيران.",
+        "صياغة دقيقة وواضحة للتقارير مع دمج المصادر بشكل احترافي وفعال."
+      ],
+      "missed_stories_ar": [],
+      "improvements_ar": [
+        "التركيز بشكل أكبر على مقالات الرأي والتحليلات الإقليمية العميقة المتوفرة في المسبح البديل بدلاً من الاكتفاء بالأخبار السريعة.",
+        "تحسين التنوع الجغرافي ليشمل قضايا عربية إضافية مثل السودان ومصر عندما تتوفر تقارير مميزة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
