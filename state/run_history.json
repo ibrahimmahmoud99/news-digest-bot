@@ -647,5 +647,47 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2027-01-01T01:43:43.963392+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 150,
+    "selected": 12,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 11.9,
+    "gemini_s": 6.3,
+    "total_s": 22.2,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 9,
+      "summary_clarity": 9,
+      "regional_balance": 8,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية ممتازة ومتكاملة لأزمة التصعيد بين واشنطن وطهران مع تجميع ذكي للمصادر المتعددة.",
+        "حسن اختيار المقالات التحليلية والافتتاحيات المتعلقة برؤى العام الجديد ومستقبل التنمية في المنطقة."
+      ],
+      "missed_stories_ar": [
+        "تقرير الأمم المتحدة حول استمرار انتهاكات حقوق الفلسطينيين في عام 2026.",
+        "تقرير المونيتور حول التوتر والأوضاع المعيشية المتأزمة في تعز باليمن."
+      ],
+      "improvements_ar": [
+        "إدراج المزيد من التقارير المتعلقة بالساحة الفلسطينية التي حضرت بشكل ضعيف نسبياً.",
+        "التوسع في تغطية التقارير الحقوقية الدولية ذات الصلة بالعالم العربي مثل تقارير الأمم المتحدة.",
+        "الحفاظ على التنوع في المصادر وعدم الاعتماد المفرط على نفس الصحف في قسم الرأي."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
