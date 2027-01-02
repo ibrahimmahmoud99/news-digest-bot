@@ -727,5 +727,43 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2027-01-02T01:44:23.786856+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 145,
+    "selected": 9,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 12.7,
+    "gemini_s": 3.9,
+    "total_s": 18.9,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 9,
+      "top_stories_coverage": 9,
+      "no_fluff": 10,
+      "ordering_logic": 9,
+      "summary_clarity": 9,
+      "regional_balance": 8,
+      "global_relevance_ar": 9,
+      "strengths_ar": [
+        "تغطية ممتازة وشاملة للتصعيد العسكري الأمريكي الإسرائيلي المفاجئ ضد إيران وتداعياته الإقليمية.",
+        "استخدام دقيق ومنظم لتقسيمات القنوات الإخبارية مع الحفاظ على وضوح الروابط والمصادر."
+      ],
+      "missed_stories_ar": [],
+      "improvements_ar": [
+        "التوسع قليلاً في تغطية تداعيات الضربات على الساحة السورية واللبنانية نظراً لترابطها الوثيق مع الأحداث الإيرانية.",
+        "إضافة المزيد من المقالات التحليلية المعمقة المتعلقة بالانعكاسات الاقتصادية الإقليمية للحرب."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
