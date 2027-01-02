@@ -765,5 +765,47 @@
       ],
       "reviewer_model": "gemini-3.5-flash-lite"
     }
+  },
+  {
+    "ts": "2027-01-02T15:54:43.335528+00:00",
+    "status": "ok",
+    "mode": "live",
+    "feeds_ok": 50,
+    "feeds_total": 50,
+    "failed_feeds": [],
+    "empty_feeds": [],
+    "unhealthy_feeds": [],
+    "candidates": 145,
+    "selected": 8,
+    "primary_model": "gemini-3.5-flash-lite",
+    "used_model": "gemini-3.5-flash-lite",
+    "used_fallback": false,
+    "fetch_s": 12.5,
+    "gemini_s": 6.0,
+    "total_s": 25.7,
+    "error": "",
+    "editorial_review": {
+      "overall_score": 8,
+      "top_stories_coverage": 8,
+      "no_fluff": 9,
+      "ordering_logic": 8,
+      "summary_clarity": 9,
+      "regional_balance": 7,
+      "global_relevance_ar": 8,
+      "strengths_ar": [
+        "تغطية قوية وشاملة للتصعيد العسكري الأمريكي-الإسرائيلي ضد إيران وارتداداته الإقليمية.",
+        "صياغة دقيقة وواضحة للتقارير مع دمج ممتاز لمصادر متعددة تحت الخبر الرئيسي."
+      ],
+      "missed_stories_ar": [
+        "تحليل بيبي بوين (Jeremy Bowen) من بي بي سي حول غياب الأهداف الاستراتيجية الواضحة للحرب الجديدة على إيران.",
+        "تقرير فايننشال تايمز حول اختبار الحرب الإيرانية الجديدة لصلاحيات الديمقراطيين في الكونغرس."
+      ],
+      "improvements_ar": [
+        "التركيز بدرجة أكبر على تقارير العمق والتحليلات الاستراتيجية المتاحة بدل الاكتفاء بالتغطيات الإخبارية السريعة.",
+        "توسيع نطاق التغطية الإقليمية ليشمل مناطق أخرى متضررة مثل اليمن والخليج عندما تتوفر مواد ذات صلة.",
+        "تنويع مصادر المقالات العالمية لتشمل تحليلات صحف ومجلات كبرى أخرى متواجدة في البركة."
+      ],
+      "reviewer_model": "gemini-3.5-flash-lite"
+    }
   }
 ]
